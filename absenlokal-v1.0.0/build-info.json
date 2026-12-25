@@ -1,0 +1,74 @@
+{
+  "name": "AbsenLokal",
+  "version": "1.2.0",
+  "builtAtUtc": "2026-12-25T15:28:26Z",
+  "storageEngine": [
+    "IndexedDB (AbsenLokalDB v2)",
+    "localStorage (mirror)",
+    "sessionStorage (auth session)"
+  ],
+  "checks": {
+    "jsSyntax": "passed",
+    "htmlIdsCount": 195,
+    "jsGetElementByIdRefs": 171,
+    "missingIds": [],
+    "duplicateHtmlIds": [],
+    "duplicateFunctions": [],
+    "cssBracesBalanced": true,
+    "cssBraces": {
+      "opens": 271,
+      "closes": 271
+    },
+    "standaloneExactMatch": true,
+    "unitTests": "passed",
+    "features": {
+      "addUserModal": true,
+      "suggestNextNik": true,
+      "excelExport": true,
+      "excelDateRange": true,
+      "excelSheets": true,
+      "excelNoDeps": true,
+      "roleBasedAccess": true,
+      "adminAndUserLogin": true,
+      "passwordBirthDateOrManual": true,
+      "credentialModal": true,
+      "userIsolatedView": true,
+      "userExportPrintBlocked": true,
+      "antiFakeGpsAndRadius": true,
+      "attendanceLocationMapPov": true,
+      "formDraftAutoSave": true
+    }
+  },
+  "artifacts": [
+    {
+      "file": "README.md",
+      "bytes": 4925,
+      "sha256": "d902b8254a910bf30f16682cd406d6613a6f6d5d366724a9c122c8089376775e"
+    },
+    {
+      "file": "absenlokal-standalone.html",
+      "bytes": 252365,
+      "sha256": "3bb9534bd5249000bbea52ff08e419f963e5fcd63bc843b4c98d078b1d64d732"
+    },
+    {
+      "file": "app.js",
+      "bytes": 170328,
+      "sha256": "387239ca672fde30b3601392da548bf87558fdc5c2114c3a3ac0ccb56eb2f702"
+    },
+    {
+      "file": "index.html",
+      "bytes": 52953,
+      "sha256": "c9d57425a2aa1776a28860232e2758fb6a08498b029aeaff5ca27e984aebcb3a"
+    },
+    {
+      "file": "manifest.json",
+      "bytes": 370,
+      "sha256": "a7ba4448b95745be16f3fda45dbea5c8dd12e0edc772eb6e33649f592cae3fa6"
+    },
+    {
+      "file": "style.css",
+      "bytes": 29021,
+      "sha256": "abcce5718647cddd4207215b51465e560f3af4d999909a4539d6145a39766471"
+    }
+  ]
+}

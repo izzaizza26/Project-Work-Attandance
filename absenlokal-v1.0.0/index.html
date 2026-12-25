@@ -1,0 +1,943 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AbsenLokal — Website Absensi &amp; Posisi Attendance (Database Local)</title>
+  <meta name="description" content="Aplikasi website absensi karyawan dengan input data, pemantauan Posisi Attendance (status, lokasi kerja, dan jabatan), serta penyimpanan Database Local (IndexedDB dan localStorage)." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23168872' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='18' height='18' rx='4' fill='%23e8f6f2'/%3E%3Cpath d='M16 2v4M8 2v4M3 10h18'/%3E%3Cpath d='m9 16 2 2 4-4'/%3E%3C/svg%3E" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- Login Screen -->
+  <section id="loginOverlay" class="login-screen" aria-label="Halaman Masuk AbsenLokal">
+    <div class="login-topbar">
+      <button id="btnLoginTheme" type="button" class="btn btn-secondary btn-icon" title="Ganti tema Terang / Gelap" aria-label="Ganti tema">
+        <svg id="loginIconSun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" /></svg>
+        <svg id="loginIconMoon" class="hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" /></svg>
+      </button>
+    </div>
+
+    <div class="card login-card stack">
+      <div class="login-brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="4" width="18" height="18" rx="3" />
+            <path d="M16 2v4M8 2v4M3 10h18" />
+            <path d="m9 16 2 2 4-4" />
+          </svg>
+        </div>
+        <div>
+          <h1>AbsenLokal</h1>
+          <p class="muted">Sistem Absensi &amp; Posisi Attendance (Akses Admin &amp; User)</p>
+        </div>
+      </div>
+
+      <form id="loginForm" class="stack-sm" autocomplete="off">
+        <div class="stack-xs">
+          <label for="loginUsername" class="field-label mb-0">Username / NIK Karyawan</label>
+          <input id="loginUsername" type="text" required placeholder="Contoh: admin atau EMP-001" class="input-ctrl mono" autocomplete="username" />
+        </div>
+        <div class="stack-xs">
+          <label for="loginPassword" class="field-label mb-0">Password</label>
+          <div class="input-with-btn">
+            <input id="loginPassword" type="password" required placeholder="Masukkan password Anda" class="input-ctrl" autocomplete="current-password" />
+            <button id="btnToggleLoginPwd" type="button" class="btn btn-secondary btn-icon" title="Tampilkan / sembunyikan password" aria-label="Tampilkan password">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" /><circle cx="12" cy="12" r="3" /></svg>
+            </button>
+          </div>
+        </div>
+        <div id="loginError" class="login-error hidden" role="alert"></div>
+        <button id="btnLoginSubmit" type="submit" class="btn btn-primary login-submit">Masuk ke Aplikasi</button>
+      </form>
+
+      <div class="login-hint-box stack-xs">
+        <div class="micro-heading mb-0">Informasi Akun Awal (Demo)</div>
+        <div class="login-hint-row">
+          <span class="status-badge badge-cuti">Admin</span>
+          <span class="text-xs">Username <code class="mono strong">admin</code> · Password <code class="mono strong">admin123</code></span>
+        </div>
+        <div class="login-hint-row">
+          <span class="status-badge badge-izin">User</span>
+          <span class="text-xs">Gunakan <strong>NIK</strong> &amp; password dari Admin (cth. <code class="mono strong">EMP-001</code> / <code class="mono strong">12051994</code>)</span>
+        </div>
+        <p class="muted text-xs">Password akun Admin dapat diubah dari menu <strong>Database Local</strong>. Password User dibuat dari <strong>tanggal lahir (DDMMYYYY)</strong> atau <strong>input manual Admin</strong> (min. 6 karakter).</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Print Blocked Notice for User role -->
+  <div class="user-print-blocked">
+    <h2>Akses Ditolak</h2>
+    <p>Fitur cetak dan unduh laporan hanya tersedia untuk akun <strong>Admin</strong>.</p>
+  </div>
+
+  <div id="appShell" class="app-shell hidden">
+    <!-- Header -->
+    <header class="card app-header">
+      <div class="brand-group">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="4" width="18" height="18" rx="3" />
+            <path d="M16 2v4M8 2v4M3 10h18" />
+            <path d="m9 16 2 2 4-4" />
+          </svg>
+        </div>
+        <div class="brand-text">
+          <div class="brand-title-row">
+            <h1>AbsenLokal</h1>
+            <span id="dbStatusBadge" class="status-badge badge-hadir admin-only">
+              <span class="dot"></span>
+              DB Lokal Aktif
+            </span>
+          </div>
+          <p id="headerSubtitle" class="subtitle">Sistem Absensi, Posisi Attendance &amp; Database Local</p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <div class="clock-block">
+          <div id="liveClock" class="live-clock">--:--:--</div>
+          <div id="liveDate" class="live-date">Memuat tanggal...</div>
+        </div>
+        <div class="header-divider" aria-hidden="true"></div>
+        <div id="currentUserChip" class="user-chip no-print" title="Akun sedang login">
+          <span id="currentUserRoleBadge" class="status-badge badge-cuti">Admin</span>
+          <div class="user-chip-text">
+            <div id="currentUserName" class="strong text-xs truncate">Administrator</div>
+            <div id="currentUserSub" class="muted mono text-xs truncate">admin</div>
+          </div>
+        </div>
+        <button id="btnToggleTheme" type="button" class="btn btn-secondary btn-icon no-print" title="Ganti tema Terang / Gelap" aria-label="Ganti tema">
+          <svg id="iconSun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" /></svg>
+          <svg id="iconMoon" class="hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" /></svg>
+        </button>
+        <button id="headerQuickInputBtn" type="button" class="btn btn-primary no-print">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14" /></svg>
+          Input Absensi
+        </button>
+        <button id="btnLogout" type="button" class="btn btn-secondary btn-sm no-print" title="Keluar dari akun">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><polyline points="16 17 21 12 16 7" /><line x1="21" y1="12" x2="9" y2="12" /></svg>
+          Keluar
+        </button>
+      </div>
+    </header>
+
+    <!-- Navigation Tabs -->
+    <nav class="card nav-tabs no-print" aria-label="Navigasi utama">
+      <div class="nav-tabs-inner">
+        <button type="button" id="tab-posisi" data-tab="posisi" class="tab-btn active">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0Z" /><circle cx="12" cy="10" r="3" /></svg>
+          Posisi Attendance
+        </button>
+        <button type="button" id="tab-input" data-tab="input" class="tab-btn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" /><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" /></svg>
+          Input Absensi
+        </button>
+        <button type="button" id="tab-laporan" data-tab="laporan" class="tab-btn admin-only">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3h18v18H3z" /><path d="M3 9h18M3 15h18M9 3v18" /></svg>
+          Data &amp; Laporan
+        </button>
+        <button type="button" id="tab-database" data-tab="database" class="tab-btn admin-only">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3" /><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3" /><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5" /></svg>
+          Database Local
+        </button>
+      </div>
+    </nav>
+
+    <main>
+      <!-- TAB 1: POSISI ATTENDANCE -->
+      <section id="panel-posisi" class="panel stack">
+        <div class="section-head">
+          <div>
+            <h2 id="posisiHeading">Ringkasan Posisi Attendance</h2>
+            <p id="posisiSubtitle" class="muted">Pantau status kehadiran, mode kerja (WFO/WFH/Dinas), serta posisi/jabatan langsung dari Database Local.</p>
+          </div>
+          <div class="inline-controls no-print">
+            <label for="dashboardDate" class="label-inline">Tanggal:</label>
+            <input id="dashboardDate" type="date" class="input-ctrl input-compact" />
+            <button id="btnTodayDate" type="button" class="btn btn-secondary btn-sm">Hari Ini</button>
+          </div>
+        </div>
+
+        <div id="kpiGrid" class="kpi-grid"></div>
+
+        <!-- Quick Check-In / Out -->
+        <div class="card card-pad stack-sm no-print">
+          <div class="card-head-row">
+            <div>
+              <h3>Absen Cepat (Clock In / Clock Out)</h3>
+              <p class="muted">Catat kehadiran langsung ke Database Local dalam satu klik.</p>
+            </div>
+            <span id="quickThresholdLabel" class="mono-pill">Batas tepat waktu: 08:30</span>
+          </div>
+          <div class="quick-grid">
+            <div class="span-2-lg">
+              <label for="quickEmployee" class="field-label">Karyawan &amp; Posisi/Jabatan</label>
+              <select id="quickEmployee" class="input-ctrl"></select>
+            </div>
+            <div>
+              <label for="quickWorkMode" class="field-label">Posisi Attendance (Lokasi)</label>
+              <select id="quickWorkMode" class="input-ctrl">
+                <option value="WFO - Kantor Pusat">WFO - Kantor Pusat</option>
+                <option value="WFO - Cabang">WFO - Cabang</option>
+                <option value="WFH - Remote">WFH - Remote</option>
+                <option value="Dinas Luar">Dinas Luar</option>
+              </select>
+            </div>
+            <div>
+              <label for="quickStatus" class="field-label">Status</label>
+              <select id="quickStatus" class="input-ctrl">
+                <option value="auto">Otomatis (berdasarkan jam)</option>
+                <option value="Hadir">Hadir</option>
+                <option value="Terlambat">Terlambat</option>
+                <option value="Izin">Izin</option>
+                <option value="Sakit">Sakit</option>
+                <option value="Cuti">Cuti</option>
+                <option value="Alpha">Alpha</option>
+              </select>
+            </div>
+            <div class="btn-pair">
+              <button id="btnQuickClockIn" type="button" class="btn btn-primary flex-1">Clock In</button>
+              <button id="btnQuickClockOut" type="button" class="btn btn-secondary flex-1">Clock Out</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Distribution + Posisi Board -->
+        <div class="overview-grid">
+          <div class="card card-pad stack-sm">
+            <div class="card-head-row">
+              <h3>Distribusi Posisi Kerja</h3>
+              <span id="totalOnDateBadge" class="mono muted text-xs">0 data</span>
+            </div>
+            <div id="workModeBreakdown" class="stack-sm"></div>
+            <div class="divider-top">
+              <h4 class="micro-heading">Kehadiran per Divisi</h4>
+              <div id="departmentBreakdown" class="dept-list"></div>
+            </div>
+          </div>
+
+          <div class="card card-pad stack-sm">
+            <div class="card-head-row">
+              <div>
+                <h3>Papan Posisi Attendance</h3>
+                <p class="muted">Pengelompokan karyawan berdasarkan posisi kehadiran pada tanggal terpilih.</p>
+              </div>
+              <select id="boardGroupBy" class="input-ctrl input-compact no-print" aria-label="Kelompokkan papan posisi">
+                <option value="status">Kelompok: Status Attendance</option>
+                <option value="workMode">Kelompok: Lokasi / Mode Kerja</option>
+                <option value="position">Kelompok: Posisi / Jabatan</option>
+              </select>
+            </div>
+            <div id="attendancePositionBoard" class="board-grid"></div>
+          </div>
+        </div>
+
+        <!-- Attendance Table for Selected Date -->
+        <div class="card overflow-hidden">
+          <div class="table-header-bar">
+            <h3 id="todayTableHeading">Daftar Attendance Tanggal Terpilih</h3>
+            <button id="btnGoLaporan" type="button" class="link-btn no-print admin-only">Lihat Semua &amp; Filter →</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Karyawan</th>
+                  <th>Posisi / Jabatan</th>
+                  <th>Masuk / Pulang</th>
+                  <th>Posisi Attendance</th>
+                  <th>Status</th>
+                  <th class="text-right no-print">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="todayTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Personal History (User Only) -->
+        <div id="userHistoryCard" class="card overflow-hidden user-only">
+          <div class="table-header-bar">
+            <div>
+              <h3>Riwayat Aktivitas Saya</h3>
+              <p class="muted">Hanya menampilkan catatan absensi milik akun Anda sendiri (tanpa akses ekspor/laporan).</p>
+            </div>
+            <div class="inline-controls no-print">
+              <select id="userHistoryStatus" class="input-ctrl input-compact" aria-label="Filter status riwayat saya">
+                <option value="">Semua Status</option>
+                <option value="Hadir">Hadir</option>
+                <option value="Terlambat">Terlambat</option>
+                <option value="Izin">Izin</option>
+                <option value="Sakit">Sakit</option>
+                <option value="Cuti">Cuti</option>
+                <option value="Alpha">Alpha</option>
+              </select>
+              <span id="userHistoryCount" class="mono muted text-xs">0 aktivitas</span>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Tanggal</th>
+                  <th>Masuk / Pulang</th>
+                  <th>Durasi</th>
+                  <th>Posisi Attendance</th>
+                  <th>Status</th>
+                  <th>Catatan</th>
+                  <th class="text-right no-print">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="userHistoryBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: INPUT ABSENSI -->
+      <section id="panel-input" class="panel hidden">
+        <div class="form-layout">
+          <form id="attendanceForm" class="card card-pad stack">
+            <div class="form-head">
+              <div>
+                <h2 id="formHeading">Formulir Input Data Absensi</h2>
+                <p class="muted">Semua data disimpan langsung ke Database Local browser (IndexedDB + localStorage).</p>
+              </div>
+              <span id="formModeBadge" class="status-badge badge-neutral">Mode Baru</span>
+            </div>
+
+            <input type="hidden" id="editRecordId" value="" />
+
+            <div id="inputUserNotice" class="user-only info-banner">
+              Anda masuk sebagai <strong>User</strong>. Identitas karyawan dikunci ke akun Anda sendiri dan Anda hanya dapat menambahkan atau mengubah aktivitas absensi milik Anda.
+            </div>
+
+            <div class="form-grid">
+              <div id="inputEmployeeSelectRow" class="span-2 admin-only">
+                <div class="field-label-row">
+                  <label for="inputSelectEmployee" class="field-label mb-0">Isi Otomatis dari Daftar Karyawan (opsional)</label>
+                  <button id="btnOpenEmployeeModal" type="button" class="btn btn-primary btn-sm" title="Tambah karyawan/user baru ke daftar lokal">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14" /></svg>
+                    Tambah User
+                  </button>
+                </div>
+                <select id="inputSelectEmployee" class="input-ctrl"></select>
+                <p class="muted text-xs helper-note">Karyawan/user baru langsung dibuatkan akun login dengan password dari tanggal lahir atau input manual Admin.</p>
+              </div>
+              <div>
+                <label for="inputNik" class="field-label">ID / NIK Karyawan <span class="req">*</span></label>
+                <input id="inputNik" type="text" required placeholder="Contoh: EMP-009" class="input-ctrl mono" />
+              </div>
+              <div>
+                <label for="inputName" class="field-label">Nama Lengkap <span class="req">*</span></label>
+                <input id="inputName" type="text" required placeholder="Contoh: Budi Santoso" class="input-ctrl" />
+              </div>
+              <div>
+                <label for="inputPosition" class="field-label">Posisi / Jabatan <span class="req">*</span></label>
+                <input id="inputPosition" list="positionSuggestions" type="text" required placeholder="Contoh: Software Engineer" class="input-ctrl" />
+                <datalist id="positionSuggestions">
+                  <option value="Project Manager"></option>
+                  <option value="Software Engineer"></option>
+                  <option value="UI/UX Designer"></option>
+                  <option value="HR Specialist"></option>
+                  <option value="Finance Staff"></option>
+                  <option value="Marketing Lead"></option>
+                  <option value="Operations Officer"></option>
+                  <option value="QA Analyst"></option>
+                </datalist>
+              </div>
+              <div>
+                <label for="inputDepartment" class="field-label">Divisi / Departemen <span class="req">*</span></label>
+                <input id="inputDepartment" list="departmentSuggestions" type="text" required placeholder="Contoh: Teknologi" class="input-ctrl" />
+                <datalist id="departmentSuggestions">
+                  <option value="Teknologi"></option>
+                  <option value="Produk &amp; Desain"></option>
+                  <option value="SDM (HR)"></option>
+                  <option value="Keuangan"></option>
+                  <option value="Pemasaran"></option>
+                  <option value="Operasional"></option>
+                </datalist>
+              </div>
+              <div>
+                <label for="inputDate" class="field-label">Tanggal Absensi <span class="req">*</span></label>
+                <input id="inputDate" type="date" required class="input-ctrl" />
+              </div>
+              <div>
+                <label for="inputStatus" class="field-label">Status Attendance <span class="req">*</span></label>
+                <select id="inputStatus" required class="input-ctrl">
+                  <option value="Hadir">Hadir</option>
+                  <option value="Terlambat">Terlambat</option>
+                  <option value="Izin">Izin</option>
+                  <option value="Sakit">Sakit</option>
+                  <option value="Cuti">Cuti</option>
+                  <option value="Alpha">Alpha</option>
+                </select>
+              </div>
+              <div>
+                <label for="inputCheckIn" class="field-label">Jam Masuk (Clock In)</label>
+                <input id="inputCheckIn" type="time" class="input-ctrl mono" />
+              </div>
+              <div>
+                <label for="inputCheckOut" class="field-label">Jam Pulang (Clock Out)</label>
+                <input id="inputCheckOut" type="time" class="input-ctrl mono" />
+              </div>
+              <div>
+                <label for="inputWorkMode" class="field-label">Posisi Kerja (Mode Attendance) <span class="req">*</span></label>
+                <select id="inputWorkMode" required class="input-ctrl">
+                  <option value="WFO - Kantor Pusat">WFO - Kantor Pusat</option>
+                  <option value="WFO - Cabang">WFO - Cabang</option>
+                  <option value="WFH - Remote">WFH - Remote</option>
+                  <option value="Dinas Luar">Dinas Luar</option>
+                </select>
+              </div>
+              <div>
+                <label for="inputLocation" class="field-label">Detail Lokasi / Koordinat</label>
+                <div class="input-with-btn">
+                  <input id="inputLocation" type="text" placeholder="Jl. Sudirman / -6.2088, 106.8456" class="input-ctrl" />
+                  <button id="btnDetectGeo" type="button" class="btn btn-secondary btn-sm" title="Ambil koordinat GPS">GPS</button>
+                </div>
+                <p id="geoCheckNote" class="muted text-xs helper-note">Status GPS akan diperiksa saat tombol GPS ditekan (anti fake GPS &amp; batas jarak).</p>
+              </div>
+              <div class="span-2">
+                <label for="inputNotes" class="field-label">Catatan / Keterangan</label>
+                <textarea id="inputNotes" rows="2" placeholder="Opsional: alasan izin/sakit, agenda dinas luar, atau catatan shift..." class="input-ctrl"></textarea>
+              </div>
+            </div>
+
+            <div class="form-footer">
+              <label id="inputSaveEmployeeWrap" class="checkbox-label admin-only">
+                <input id="inputSaveEmployee" type="checkbox" checked />
+                Simpan juga ke daftar karyawan &amp; buatkan akun user jika NIK belum terdaftar
+              </label>
+              <div class="btn-group">
+                <button id="btnResetForm" type="button" class="btn btn-secondary">Reset</button>
+                <button id="btnSubmitForm" type="submit" class="btn btn-primary">Simpan ke Database Local</button>
+              </div>
+            </div>
+          </form>
+
+          <aside class="stack-sm">
+            <div class="card card-pad stack-sm">
+              <h3>Pratinjau Kartu Attendance</h3>
+              <div class="preview-box">
+                <div class="preview-top">
+                  <div class="min-w-0">
+                    <div id="prevName" class="preview-name">Nama Karyawan</div>
+                    <div id="prevPos" class="muted text-xs truncate">Posisi / Jabatan • Divisi</div>
+                  </div>
+                  <span id="prevStatus" class="status-badge badge-hadir"><span class="dot"></span>Hadir</span>
+                </div>
+                <div class="preview-meta">
+                  <div>
+                    <div class="muted text-xs">Tanggal</div>
+                    <div id="prevDate" class="mono text-xs strong">-</div>
+                  </div>
+                  <div>
+                    <div class="muted text-xs">Jam Masuk - Pulang</div>
+                    <div id="prevTime" class="mono text-xs strong">--:-- - --:--</div>
+                  </div>
+                </div>
+                <div class="preview-loc">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0Z" /><circle cx="12" cy="10" r="3" /></svg>
+                  <span id="prevWorkMode">WFO - Kantor Pusat</span>
+                </div>
+              </div>
+              <p id="inputAdminHint" class="muted text-xs admin-only">Gunakan tab <strong>Database Local</strong> untuk mengubah batas jam tepat waktu otomatis atau mencadangkan seluruh data ke JSON/CSV.</p>
+            </div>
+
+            <div class="card card-pad stack-sm">
+              <h3 id="recentFiveHeading">5 Input Terakhir di DB Lokal</h3>
+              <div id="recentFiveInputs" class="recent-list"></div>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- TAB 3: DATA & LAPORAN -->
+      <section id="panel-laporan" class="panel hidden stack-sm admin-only">
+        <!-- Unduh Rekap Excel Harian / Mingguan / Bulanan -->
+        <div class="card card-pad stack-sm no-print">
+          <div class="card-head-row">
+            <div>
+              <h3>Unduh Rekap Absensi Excel (.xlsx)</h3>
+              <p class="muted">Tentukan rentang tanggal <strong>Dari – Sampai</strong>, lalu pilih jenis laporan. Unduhan berisi sheet <strong>Rekap</strong> (ringkasan status &amp; per karyawan) dan sheet detail untuk tiap rentang.</p>
+            </div>
+            <div class="excel-range-controls">
+              <div class="excel-date-field">
+                <label for="excelDateFrom" class="label-inline">Dari tanggal:</label>
+                <input id="excelDateFrom" type="date" class="input-ctrl input-compact" />
+              </div>
+              <div class="excel-date-field">
+                <label for="excelDateTo" class="label-inline">Sampai tanggal:</label>
+                <input id="excelDateTo" type="date" class="input-ctrl input-compact" />
+              </div>
+              <button id="btnExcelToday" type="button" class="btn btn-secondary btn-sm">Hari Ini</button>
+            </div>
+          </div>
+          <div id="excelPeriodInfo" class="excel-period-info"></div>
+          <div class="excel-export-grid">
+            <button id="btnExcelDaily" type="button" class="excel-card-btn excel-card-daily">
+              <span class="excel-card-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" /><path d="M16 2v4M8 2v4M3 10h18" /></svg>
+              </span>
+              <span class="excel-card-body">
+                <span class="strong">Absensi Harian</span>
+                <span class="muted text-xs">Rentang tanggal yang dipilih · detail per hari</span>
+              </span>
+              <span class="excel-card-action">Unduh .xlsx</span>
+            </button>
+            <button id="btnExcelWeekly" type="button" class="excel-card-btn excel-card-weekly">
+              <span class="excel-card-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M3 12h18M3 18h18" /><rect x="2" y="4" width="20" height="16" rx="2" /></svg>
+              </span>
+              <span class="excel-card-body">
+                <span class="strong">Absensi Mingguan</span>
+                <span class="muted text-xs">Rentang Senin–Minggu penutup per minggu</span>
+              </span>
+              <span class="excel-card-action">Unduh .xlsx</span>
+            </button>
+            <button id="btnExcelMonthly" type="button" class="excel-card-btn excel-card-monthly">
+              <span class="excel-card-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" /><path d="M3 10h18M8 2v4M16 2v4M8 14h2M14 14h2M8 18h2M14 18h2" /></svg>
+              </span>
+              <span class="excel-card-body">
+                <span class="strong">Absensi Bulanan</span>
+                <span class="muted text-xs">Bulan penuh yang dicakup rentang · rekap per karyawan</span>
+              </span>
+              <span class="excel-card-action">Unduh .xlsx</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="card card-pad stack-sm">
+          <div class="card-head-row">
+            <div>
+              <h2>Data &amp; Laporan Absensi</h2>
+              <p id="reportCountText" class="muted">Menampilkan 0 dari 0 rekaman Database Local</p>
+            </div>
+            <div class="btn-group no-print">
+              <button id="btnExportCsv" type="button" class="btn btn-secondary btn-sm">Ekspor CSV</button>
+              <button id="btnExportJsonTop" type="button" class="btn btn-secondary btn-sm">Ekspor JSON</button>
+              <button id="btnPrintReport" type="button" class="btn btn-primary btn-sm">Cetak Laporan</button>
+            </div>
+          </div>
+
+          <div class="filter-grid no-print">
+            <input id="filterSearch" type="search" placeholder="Cari nama, NIK, posisi, catatan..." class="input-ctrl span-2-lg" />
+            <input id="filterDate" type="date" class="input-ctrl" title="Filter tanggal" />
+            <select id="filterStatus" class="input-ctrl">
+              <option value="">Semua Status Attendance</option>
+              <option value="Hadir">Hadir</option>
+              <option value="Terlambat">Terlambat</option>
+              <option value="Izin">Izin</option>
+              <option value="Sakit">Sakit</option>
+              <option value="Cuti">Cuti</option>
+              <option value="Alpha">Alpha</option>
+            </select>
+            <select id="filterWorkMode" class="input-ctrl">
+              <option value="">Semua Posisi Kerja</option>
+              <option value="WFO - Kantor Pusat">WFO - Kantor Pusat</option>
+              <option value="WFO - Cabang">WFO - Cabang</option>
+              <option value="WFH - Remote">WFH - Remote</option>
+              <option value="Dinas Luar">Dinas Luar</option>
+            </select>
+          </div>
+          <div class="filter-meta no-print">
+            <div class="btn-group">
+              <select id="filterDepartment" class="input-ctrl input-compact">
+                <option value="">Semua Divisi</option>
+              </select>
+              <select id="sortReport" class="input-ctrl input-compact">
+                <option value="date_desc">Urut: Tanggal Terbaru</option>
+                <option value="date_asc">Urut: Tanggal Terlama</option>
+                <option value="name_asc">Urut: Nama A–Z</option>
+                <option value="position_asc">Urut: Posisi/Jabatan A–Z</option>
+              </select>
+            </div>
+            <button id="btnClearFilters" type="button" class="link-btn">Reset Filter</button>
+          </div>
+        </div>
+
+        <div class="card card-pad stack-sm admin-only no-print" id="petaLokasiCard">
+          <div class="card-head-row">
+            <div>
+              <h2>POV Lokasi Absen Terakhir User</h2>
+              <p class="muted">Lihat titik lokasi terakhir setiap pekerja (penanda <strong>User</strong>) pada peta. Klik penanda untuk detail NIK, waktu absen, dan status GPS.</p>
+            </div>
+            <div class="btn-group">
+              <select id="mapPetaFilterNik" class="input-ctrl input-compact">
+                <option value="">Semua User</option>
+              </select>
+              <button id="btnMapFitAll" type="button" class="btn btn-secondary btn-sm">Tampilkan Semua</button>
+            </div>
+          </div>
+          <div class="map-layout">
+            <div id="attendanceMap" class="map-canvas" aria-label="Peta lokasi absen terakhir user">
+              <div class="map-empty" id="mapEmptyNote">Belum ada data koordinat GPS absensi. Absen dengan tombol GPS untuk menampilkan lokasi.</div>
+            </div>
+            <div class="map-side">
+              <div class="map-side-head">
+                <span class="micro-heading">Pekerja &amp; Lokasi Terakhir</span>
+                <span id="mapUserCount" class="muted text-xs">0 user</span>
+              </div>
+              <div id="mapUserList" class="map-user-list"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card overflow-hidden">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Tanggal</th>
+                  <th>NIK &amp; Nama</th>
+                  <th>Posisi / Jabatan</th>
+                  <th>Divisi</th>
+                  <th>Masuk</th>
+                  <th>Pulang</th>
+                  <th>Durasi</th>
+                  <th>Posisi Attendance</th>
+                  <th>Status</th>
+                  <th class="text-right no-print">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="reportTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: DATABASE LOCAL -->
+      <section id="panel-database" class="panel hidden stack admin-only">
+        <div class="db-stats-grid">
+          <div class="card card-pad">
+            <div class="muted text-xs">Mesin Database Local</div>
+            <div id="dbEngineName" class="stat-val-sm">Memeriksa...</div>
+            <div class="muted text-xs mono">DB: AbsenLokalDB</div>
+          </div>
+          <div class="card card-pad">
+            <div class="muted text-xs">Total Rekaman Absensi</div>
+            <div id="dbAttendanceCount" class="stat-val mono">0</div>
+            <div class="muted text-xs">Store: attendance</div>
+          </div>
+          <div class="card card-pad">
+            <div class="muted text-xs">Total Data Karyawan</div>
+            <div id="dbEmployeeCount" class="stat-val mono">0</div>
+            <div class="muted text-xs">Store: employees</div>
+          </div>
+          <div class="card card-pad">
+            <div class="muted text-xs">Estimasi Ukuran Data</div>
+            <div id="dbSizeText" class="stat-val mono">0 KB</div>
+            <div id="dbLastSyncText" class="muted text-xs">Sinkron: -</div>
+          </div>
+        </div>
+
+        <div class="two-col-grid">
+          <!-- Master Employees & User Accounts -->
+          <div class="card card-pad stack-sm">
+            <div>
+              <h3>Manajemen User &amp; Daftar Karyawan</h3>
+              <p class="muted">Buat akun User Attendance dari Admin. Password dibuat dari <strong>tanggal lahir (DDMMYYYY)</strong> atau <strong>input manual Admin</strong>.</p>
+            </div>
+            <form id="employeeForm" class="emp-form">
+              <input id="empNik" type="text" required placeholder="NIK (mis. EMP-010)" class="input-ctrl mono" />
+              <input id="empName" type="text" required placeholder="Nama Lengkap" class="input-ctrl" />
+              <input id="empPosition" type="text" required placeholder="Posisi / Jabatan" class="input-ctrl" />
+              <input id="empDepartment" type="text" required placeholder="Divisi" class="input-ctrl" />
+              <div class="stack-xs">
+                <label for="empBirthDate" class="field-label mb-0">Tanggal Lahir (opsional)</label>
+                <input id="empBirthDate" type="date" class="input-ctrl" title="Tanggal lahir untuk membuat password DDMMYYYY" />
+              </div>
+              <div class="stack-xs">
+                <label for="empPwdMode" class="field-label mb-0">Sumber Password User</label>
+                <select id="empPwdMode" class="input-ctrl">
+                  <option value="auto">Otomatis (Tgl Lahir jika diisi)</option>
+                  <option value="birthdate">Tanggal Lahir (DDMMYYYY)</option>
+                  <option value="manual">Input Manual</option>
+                </select>
+              </div>
+              <div id="empPwdManualWrap" class="span-2 stack-xs hidden">
+                <label for="empPwdManual" class="field-label mb-0">Password Manual (min. 6 karakter)</label>
+                <input id="empPwdManual" type="password" minlength="6" placeholder="Ketik password pilihan sendiri" class="input-ctrl" autocomplete="new-password" />
+              </div>
+              <div class="span-2 pwd-preview-bar">
+                <div class="min-w-0">
+                  <div class="muted text-xs">Password awal yang akan dibuat:</div>
+                  <div class="inline-controls" style="gap:6px;">
+                    <code id="empPwdPreview" class="mono strong pwd-preview-val">------</code>
+                    <span id="empPwdSourceLabel" class="muted text-xs">Otomatis</span>
+                  </div>
+                </div>
+                <div class="btn-group">
+                  <button type="submit" class="btn btn-primary btn-sm">Tambah User</button>
+                </div>
+              </div>
+            </form>
+            <div class="table-wrap bordered-box">
+              <table class="compact-table">
+                <thead>
+                  <tr>
+                    <th>NIK</th>
+                    <th>Nama &amp; Posisi</th>
+                    <th>Akun / Password</th>
+                    <th class="text-right">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="employeeTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Backup / Restore -->
+          <div class="card card-pad stack-sm">
+            <div>
+              <h3>Cadangkan, Pulihkan &amp; Pengaturan Lokal</h3>
+              <p class="muted">Ekspor isi Database Local ke file JSON/CSV atau pulihkan dari backup kapan saja.</p>
+            </div>
+            <div class="action-grid">
+              <button id="btnDbExportJson" type="button" class="btn btn-primary">Unduh Backup JSON</button>
+              <button id="btnDbExportCsv" type="button" class="btn btn-secondary">Unduh Laporan CSV</button>
+              <label for="importJsonInput" class="btn btn-secondary text-center cursor-pointer">
+                Impor Backup JSON
+                <input id="importJsonInput" type="file" accept="application/json,.json" class="hidden" />
+              </label>
+              <button id="btnDbSeedDemo" type="button" class="btn btn-secondary">Muat Data Contoh</button>
+            </div>
+            <div class="divider-top stack-xs">
+              <div class="setting-row">
+                <label for="lateThresholdInput" class="field-label mb-0">Batas Jam Tepat Waktu (Auto-Status)</label>
+                <input id="lateThresholdInput" type="time" value="08:30" class="input-ctrl input-compact mono" />
+              </div>
+              <p class="muted text-xs">Saat menggunakan tombol <strong>Clock In</strong> otomatis, kehadiran setelah jam ini akan ditandai sebagai <strong>Terlambat</strong>.</p>
+            </div>
+            <div class="divider-top stack-xs">
+              <h4 class="micro-heading">Anti Fake GPS &amp; Batas Jarak Absensi</h4>
+              <label class="checkbox-label"><input id="geoGuardEnabled" type="checkbox" /><span>Wajibkan GPS asli di dalam radius kantor untuk absensi</span></label>
+              <div class="form-grid" style="gap:8px;">
+                <div>
+                  <label for="geoOfficeLat" class="field-label mb-0">Latitude Kantor</label>
+                  <input id="geoOfficeLat" type="number" step="0.000001" min="-90" max="90" placeholder="-6.2088" class="input-ctrl mono" />
+                </div>
+                <div>
+                  <label for="geoOfficeLng" class="field-label mb-0">Longitude Kantor</label>
+                  <input id="geoOfficeLng" type="number" step="0.000001" min="-180" max="180" placeholder="106.8456" class="input-ctrl mono" />
+                </div>
+                <div>
+                  <label for="geoMaxDistanceKm" class="field-label mb-0">Batas Jarak (1–3 km)</label>
+                  <input id="geoMaxDistanceKm" type="number" step="0.1" min="1" max="3" value="1" class="input-ctrl mono" />
+                </div>
+              </div>
+              <div class="btn-group">
+                <button id="btnGeoUseMyLocation" type="button" class="btn btn-secondary btn-xs">Pakai Lokasi Saat Ini</button>
+                <button id="btnGeoReset" type="button" class="btn btn-secondary btn-xs">Reset Koordinat</button>
+              </div>
+              <p class="muted text-xs">Lokasi absensi harus berada dalam radius <strong>1–3 km</strong> dari kantor. GPS palsu/terindikasi fake (akurasi mencurigakan, lokasi di luar Indonesia, atau tidak wajar) akan ditolak saat mode wajib aktif.</p>
+            </div>
+            <div class="divider-top stack-xs">
+              <h4 class="micro-heading">Ubah Password Admin</h4>
+              <form id="adminPasswordForm" class="stack-xs" autocomplete="off">
+                <div class="form-grid" style="gap:8px;">
+                  <input id="adminCurrentPwd" type="password" required placeholder="Password Admin saat ini" class="input-ctrl" autocomplete="current-password" />
+                  <input id="adminNewPwd" type="password" required minlength="6" placeholder="Password baru (min. 6 karakter)" class="input-ctrl" autocomplete="new-password" />
+                </div>
+                <div class="setting-row">
+                  <span class="muted text-xs">Username Admin: <code class="mono strong">admin</code></span>
+                  <button type="submit" class="btn btn-secondary btn-sm">Simpan Password Admin</button>
+                </div>
+              </form>
+            </div>
+            <div class="divider-top danger-row">
+              <span class="muted text-xs">Ingin mengosongkan seluruh data absensi &amp; user lokal? (Akun Admin tetap aman)</span>
+              <button id="btnDbClearAll" type="button" class="btn btn-danger btn-sm">Kosongkan Database</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- JSON Inspector -->
+        <div class="card overflow-hidden">
+          <div class="table-header-bar">
+            <div>
+              <h3>Inspeksi Isi Database Local (JSON Langsung)</h3>
+              <p class="muted">Representasi real-time dari data yang tersimpan di penyimpanan lokal browser.</p>
+            </div>
+            <div class="btn-group">
+              <select id="jsonViewMode" class="input-ctrl input-compact">
+                <option value="all">Semua Store</option>
+                <option value="attendance">attendance</option>
+                <option value="employees">employees</option>
+                <option value="users">users (hash disamarkan)</option>
+              </select>
+              <button id="btnCopyJson" type="button" class="btn btn-secondary btn-sm">Salin JSON</button>
+            </div>
+          </div>
+          <pre id="rawJsonViewer" class="json-viewer"></pre>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Modal Tambah/Edit User (Karyawan) -->
+  <div id="employeeModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="employeeModalTitle">
+    <div class="card card-pad modal-card stack-sm">
+      <div class="modal-head">
+        <h3 id="employeeModalTitle">Tambah User / Karyawan Baru</h3>
+        <button id="employeeModalClose" type="button" class="icon-close" aria-label="Tutup formulir user">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
+        </button>
+      </div>
+      <p class="muted text-xs">Data user disimpan ke master karyawan &amp; dibuatkan akun login otomatis pada Database Local.</p>
+      <form id="employeeModalForm" class="stack-sm">
+        <div class="stack-xs">
+          <label for="empModalNik" class="field-label mb-0">ID / NIK Karyawan (Username Login) <span class="req">*</span></label>
+          <input id="empModalNik" type="text" required placeholder="Contoh: EMP-009" class="input-ctrl mono" />
+        </div>
+        <div class="stack-xs">
+          <label for="empModalName" class="field-label mb-0">Nama Lengkap <span class="req">*</span></label>
+          <input id="empModalName" type="text" required placeholder="Contoh: Budi Santoso" class="input-ctrl" />
+        </div>
+        <div class="stack-xs">
+          <label for="empModalPosition" class="field-label mb-0">Posisi / Jabatan <span class="req">*</span></label>
+          <input id="empModalPosition" type="text" list="positionSuggestions" required placeholder="Contoh: Software Engineer" class="input-ctrl" />
+        </div>
+        <div class="stack-xs">
+          <label for="empModalDepartment" class="field-label mb-0">Divisi / Departemen <span class="req">*</span></label>
+          <input id="empModalDepartment" type="text" list="departmentSuggestions" required placeholder="Contoh: Teknologi" class="input-ctrl" />
+        </div>
+        <div class="stack-xs">
+          <label for="empModalBirthDate" class="field-label mb-0">Tanggal Lahir (opsional, untuk password DDMMYYYY)</label>
+          <input id="empModalBirthDate" type="date" class="input-ctrl" />
+        </div>
+        <div class="stack-xs">
+          <label for="empModalPwdMode" class="field-label mb-0">Sumber Password User</label>
+          <select id="empModalPwdMode" class="input-ctrl">
+            <option value="auto">Otomatis (Tanggal Lahir jika diisi)</option>
+            <option value="birthdate">Tanggal Lahir (DDMMYYYY)</option>
+            <option value="manual">Input Manual</option>
+          </select>
+        </div>
+        <div id="empModalPwdManualWrap" class="stack-xs hidden">
+          <label for="empModalPwdManual" class="field-label mb-0">Password Manual (min. 6 karakter)</label>
+          <input id="empModalPwdManual" type="password" minlength="6" placeholder="Ketik password pilihan sendiri" class="input-ctrl" autocomplete="new-password" />
+        </div>
+        <div class="pwd-preview-bar">
+          <div class="min-w-0">
+            <div class="muted text-xs">Password yang akan digunakan:</div>
+            <div class="inline-controls" style="gap:6px;">
+              <code id="empModalPwdPreview" class="mono strong pwd-preview-val">------</code>
+              <span id="empModalPwdSource" class="muted text-xs">-</span>
+            </div>
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button id="employeeModalCancel" type="button" class="btn btn-secondary btn-sm">Batal</button>
+          <button type="submit" class="btn btn-primary btn-sm">Simpan User &amp; Buat Akun</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Kredensial User (Ditampilkan setelah buat/reset akun) -->
+  <div id="credentialModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="credentialModalTitle">
+    <div class="card card-pad modal-card stack-sm">
+      <div class="modal-head">
+        <h3 id="credentialModalTitle">Kredensial Akun User Siap Digunakan</h3>
+        <button id="credentialModalClose" type="button" class="icon-close" aria-label="Tutup kredensial">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
+        </button>
+      </div>
+      <p class="muted text-xs">Berikan kredensial berikut kepada User. Password disimpan secara ter-hash, jadi catat atau salin sekarang sebelum menutup jendela ini.</p>
+      <div class="cred-box stack-xs">
+        <div class="cred-row">
+          <span class="muted text-xs">Nama</span>
+          <span id="credName" class="strong text-xs">-</span>
+        </div>
+        <div class="cred-row">
+          <span class="muted text-xs">Username / NIK</span>
+          <code id="credUsername" class="mono strong">-</code>
+        </div>
+        <div class="cred-row">
+          <span class="muted text-xs">Password</span>
+          <code id="credPassword" class="mono strong cred-password">-</code>
+        </div>
+        <div class="cred-row">
+          <span class="muted text-xs">Sumber Password</span>
+          <span id="credSource" class="status-badge badge-izin">-</span>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button id="btnCopyCredential" type="button" class="btn btn-secondary btn-sm">Salin Kredensial</button>
+        <button id="credentialModalOk" type="button" class="btn btn-primary btn-sm">Selesai</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Reset Password User -->
+  <div id="resetPwdModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="resetPwdModalTitle">
+    <div class="card card-pad modal-card stack-sm">
+      <div class="modal-head">
+        <h3 id="resetPwdModalTitle">Reset Password User</h3>
+        <button id="resetPwdModalClose" type="button" class="icon-close" aria-label="Tutup reset password">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
+        </button>
+      </div>
+      <p id="resetPwdTargetText" class="muted text-xs">-</p>
+      <form id="resetPwdForm" class="stack-sm">
+        <input id="resetPwdNik" type="hidden" value="" />
+        <div class="stack-xs">
+          <label for="resetPwdBirthDate" class="field-label mb-0">Tanggal Lahir User (opsional)</label>
+          <input id="resetPwdBirthDate" type="date" class="input-ctrl" />
+        </div>
+        <div class="stack-xs">
+          <label for="resetPwdMode" class="field-label mb-0">Sumber Password Baru</label>
+          <select id="resetPwdMode" class="input-ctrl">
+            <option value="auto">Otomatis (Tanggal Lahir jika diisi)</option>
+            <option value="birthdate">Tanggal Lahir (DDMMYYYY)</option>
+            <option value="manual">Input Manual</option>
+          </select>
+        </div>
+        <div id="resetPwdManualWrap" class="stack-xs hidden">
+          <label for="resetPwdManual" class="field-label mb-0">Password Manual (min. 6 karakter)</label>
+          <input id="resetPwdManual" type="password" minlength="6" placeholder="Ketik password baru pilihan sendiri" class="input-ctrl" autocomplete="new-password" />
+        </div>
+        <div class="pwd-preview-bar">
+          <div class="min-w-0">
+            <div class="muted text-xs">Password baru:</div>
+            <div class="inline-controls" style="gap:6px;">
+              <code id="resetPwdPreview" class="mono strong pwd-preview-val">------</code>
+              <span id="resetPwdSourceLabel" class="muted text-xs">-</span>
+            </div>
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button id="resetPwdModalCancel" type="button" class="btn btn-secondary btn-sm">Batal</button>
+          <button type="submit" class="btn btn-primary btn-sm">Simpan Password Baru</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Custom Modal -->
+  <div id="confirmModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+    <div class="card card-pad modal-card stack-sm">
+      <h3 id="confirmTitle">Konfirmasi</h3>
+      <p id="confirmMessage" class="muted"></p>
+      <div class="modal-actions">
+        <button id="confirmCancelBtn" type="button" class="btn btn-secondary btn-sm">Batal</button>
+        <button id="confirmOkBtn" type="button" class="btn btn-danger btn-sm">Ya, Lanjutkan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toasts -->
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
