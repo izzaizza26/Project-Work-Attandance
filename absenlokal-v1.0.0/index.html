@@ -56,16 +56,16 @@
       </form>
 
       <div class="login-hint-box stack-xs">
-        <div class="micro-heading mb-0">Informasi Akun Awal (Demo)</div>
+        <div class="micro-heading mb-0">Informasi Akun Awal</div>
         <div class="login-hint-row">
           <span class="status-badge badge-cuti">Admin</span>
           <span class="text-xs">Username <code class="mono strong">admin</code> · Password <code class="mono strong">admin123</code></span>
         </div>
         <div class="login-hint-row">
           <span class="status-badge badge-izin">User</span>
-          <span class="text-xs">Gunakan <strong>NIK</strong> &amp; password dari Admin (cth. <code class="mono strong">EMP-001</code> / <code class="mono strong">12051994</code>)</span>
+          <span class="text-xs">Akun user dibuat oleh Admin (NIK &amp; password dari tanggal lahir / input manual Admin). Database mulai tanpa data dummy.</span>
         </div>
-        <p class="muted text-xs">Password akun Admin dapat diubah dari menu <strong>Database Local</strong>. Password User dibuat dari <strong>tanggal lahir (DDMMYYYY)</strong> atau <strong>input manual Admin</strong> (min. 6 karakter).</p>
+        <p class="muted text-xs">Password akun Admin dapat diubah dari menu <strong>Database Local</strong>. Setiap user yang ditambahkan otomatis terdaftar di daftar karyawan, akun login, dan pengecekan lokasi GPS. Password User dibuat dari <strong>tanggal lahir (DDMMYYYY)</strong> atau <strong>input manual Admin</strong> (min. 6 karakter).</p>
       </div>
     </div>
   </section>
@@ -205,6 +205,10 @@
               <button id="btnQuickClockIn" type="button" class="btn btn-primary flex-1">Clock In</button>
               <button id="btnQuickClockOut" type="button" class="btn btn-secondary flex-1">Clock Out</button>
             </div>
+          </div>
+          <div id="quickGeoStatus" class="quick-geo-bar">
+            <span class="status-badge badge-neutral"><span class="dot"></span>Posisi belum diambil</span>
+            <span class="muted text-xs">Klik <strong>Clock In</strong> — posisi GPS Anda otomatis diambil dan tercatat.</span>
           </div>
         </div>
 
@@ -644,7 +648,7 @@
           <div class="card card-pad stack-sm">
             <div>
               <h3>Manajemen User &amp; Daftar Karyawan</h3>
-              <p class="muted">Buat akun User Attendance dari Admin. Password dibuat dari <strong>tanggal lahir (DDMMYYYY)</strong> atau <strong>input manual Admin</strong>.</p>
+              <p class="muted">Buat akun User Attendance dari Admin. Password dibuat dari <strong>tanggal lahir (DDMMYYYY)</strong> atau <strong>input manual Admin</strong>. Admin juga dapat <strong>Assign Role</strong> (Admin / User) untuk akun karyawan yang sudah terdaftar.</p>
             </div>
             <form id="employeeForm" class="emp-form">
               <input id="empNik" type="text" required placeholder="NIK (mis. EMP-010)" class="input-ctrl mono" />
@@ -661,6 +665,13 @@
                   <option value="auto">Otomatis (Tgl Lahir jika diisi)</option>
                   <option value="birthdate">Tanggal Lahir (DDMMYYYY)</option>
                   <option value="manual">Input Manual</option>
+                </select>
+              </div>
+              <div class="stack-xs">
+                <label for="empRole" class="field-label mb-0">Role Akun</label>
+                <select id="empRole" class="input-ctrl">
+                  <option value="user">User (Attendance)</option>
+                  <option value="admin">Admin</option>
                 </select>
               </div>
               <div id="empPwdManualWrap" class="span-2 stack-xs hidden">
@@ -687,6 +698,7 @@
                     <th>NIK</th>
                     <th>Nama &amp; Posisi</th>
                     <th>Akun / Password</th>
+                    <th>Role</th>
                     <th class="text-right">Aksi</th>
                   </tr>
                 </thead>
@@ -699,7 +711,7 @@
           <div class="card card-pad stack-sm">
             <div>
               <h3>Cadangkan, Pulihkan &amp; Pengaturan Lokal</h3>
-              <p class="muted">Ekspor isi Database Local ke file JSON/CSV atau pulihkan dari backup kapan saja.</p>
+              <p class="muted">Ekspor isi Database Local ke file JSON/CSV atau pulihkan dari backup kapan saja. Aplikasi tidak memuat data dummy — karyawan, akun, dan absensi bertambah dari input Admin/User.</p>
             </div>
             <div class="action-grid">
               <button id="btnDbExportJson" type="button" class="btn btn-primary">Unduh Backup JSON</button>
@@ -708,7 +720,7 @@
                 Impor Backup JSON
                 <input id="importJsonInput" type="file" accept="application/json,.json" class="hidden" />
               </label>
-              <button id="btnDbSeedDemo" type="button" class="btn btn-secondary">Muat Data Contoh</button>
+              <button id="btnDbSeedDemo" type="button" class="btn btn-secondary" title="Kembalikan database ke kondisi bersih tanpa data dummy">Reset Data Terpakai</button>
             </div>
             <div class="divider-top stack-xs">
               <div class="setting-row">
@@ -822,6 +834,14 @@
             <option value="manual">Input Manual</option>
           </select>
         </div>
+        <div class="stack-xs">
+          <label for="empModalRole" class="field-label mb-0">Role Akun</label>
+          <select id="empModalRole" class="input-ctrl">
+            <option value="user">User (Attendance)</option>
+            <option value="admin">Admin</option>
+          </select>
+          <p class="muted text-xs helper-note">Pilih <strong>Admin</strong> agar akun ini langsung mendapat akses penuh Admin, atau <strong>User</strong> untuk akses absensi pribadi.</p>
+        </div>
         <div id="empModalPwdManualWrap" class="stack-xs hidden">
           <label for="empModalPwdManual" class="field-label mb-0">Password Manual (min. 6 karakter)</label>
           <input id="empModalPwdManual" type="password" minlength="6" placeholder="Ketik password pilihan sendiri" class="input-ctrl" autocomplete="new-password" />
@@ -865,6 +885,10 @@
         <div class="cred-row">
           <span class="muted text-xs">Password</span>
           <code id="credPassword" class="mono strong cred-password">-</code>
+        </div>
+        <div class="cred-row">
+          <span class="muted text-xs">Role</span>
+          <span id="credRole" class="status-badge badge-izin">-</span>
         </div>
         <div class="cred-row">
           <span class="muted text-xs">Sumber Password</span>

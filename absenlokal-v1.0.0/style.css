@@ -949,6 +949,22 @@ body:not([data-role="user"]) .user-only { display: none !important; }
   letter-spacing: 0.06em;
 }
 
+/* Quick Clock-In Geo Status */
+.quick-geo-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  padding: 9px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px dashed var(--border-strong);
+  background: var(--surface-subtle);
+}
+.quick-geo-bar.is-loading { border-color: var(--info-border); background: var(--info-soft); }
+.quick-geo-bar.is-ok { border-color: var(--success-border); background: var(--success-soft); }
+.quick-geo-bar.is-warn { border-color: var(--warning-border); background: var(--warning-soft); }
+.quick-geo-bar.is-error { border-color: var(--danger-border); background: var(--danger-soft); }
+
 /* Locked Inputs & User Notice */
 .info-banner {
   padding: 10px 13px;
@@ -1115,6 +1131,7 @@ code.mono {
   background: var(--primary);
 }
 .map-user-item.is-suspect .map-user-avatar { background: var(--danger); }
+.map-user-item.is-pending .map-user-avatar { background: var(--border-strong); color: var(--text-muted); }
 .map-user-meta { min-width: 0; flex: 1; display: flex; flex-direction: column; }
 .map-user-meta .nm { display: block; font-weight: 600; font-size: 0.79rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .map-user-meta .sub { display: block; color: var(--text-muted); font-size: 0.69rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

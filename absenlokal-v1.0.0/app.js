@@ -59,6 +59,7 @@
     lastGeoCheck: null,
     selectedDate: getTodayISO(),
     activeTab: 'posisi',
+    bootPromise: null,
   };
 
   // ---------- Pure-JS SHA-256 & Auth Helpers ----------
@@ -270,6 +271,50 @@
     return '';
   }
 
+  // ---------- Posisi GPS untuk Absen Cepat (Clock In) ----------
+  function setQuickGeoStatus(stateName, badgeText, detailText, badgeClass) {
+    const bar = document.getElementById('quickGeoStatus');
+    if (!bar) return;
+    bar.className = 'quick-geo-bar' + (stateName ? ' is-' + stateName : '');
+    bar.innerHTML = '<span class="status-badge ' + (badgeClass || 'badge-neutral') + '"><span class="dot"></span>' + escapeHtml(badgeText) + '</span>' +
+      '<span class="muted text-xs">' + escapeHtml(detailText || '') + '</span>';
+  }
+
+  function renderQuickGeoFromRecord(rec) {
+    if (!rec || rec.geoLat == null || rec.geoLng == null) {
+      setQuickGeoStatus('', 'Posisi belum diambil', 'Klik Clock In — posisi GPS Anda otomatis diambil dan tercatat.', 'badge-neutral');
+      return;
+    }
+    const coords = Number(rec.geoLat).toFixed(5) + ', ' + Number(rec.geoLng).toFixed(5);
+    const acc = rec.geoAccuracy != null ? ' · akurasi ' + Math.round(rec.geoAccuracy) + ' m' : '';
+    const dist = rec.geoDistanceKm != null ? ' · ' + Number(rec.geoDistanceKm).toFixed(2) + ' km dari kantor' : '';
+    if (rec.geoFakeSuspect) {
+      setQuickGeoStatus('warn', 'Posisi tercatat (perlu verifikasi)', coords + acc + dist + (Array.isArray(rec.geoFlags) && rec.geoFlags[0] ? ' · ' + rec.geoFlags[0] : ''), 'badge-terlambat');
+    } else {
+      setQuickGeoStatus('ok', 'Posisi tercatat', coords + acc + dist, 'badge-hadir');
+    }
+  }
+
+  // Ambil posisi GPS saat Clock In. Mengembalikan { geo, error } — tidak pernah melempar.
+  function captureQuickGeo(prevRec) {
+    return new Promise((resolve) => {
+      if (!navigator.geolocation) {
+        resolve({ geo: null, error: 'Browser tidak mendukung deteksi GPS.' });
+        return;
+      }
+      navigator.geolocation.getCurrentPosition(
+        (pos) => resolve({ geo: analyzeGeoPosition(pos, { prevRec: prevRec || null }), error: null }),
+        (err) => {
+          const msg = err && err.code === 1
+            ? 'Izin lokasi ditolak — posisi tidak dapat diambil.'
+            : (err && err.code === 3 ? 'Waktu ambil posisi habis — coba lagi.' : 'Posisi tidak tersedia saat ini.');
+          resolve({ geo: null, error: msg });
+        },
+        { timeout: 8000, enableHighAccuracy: true, maximumAge: 0 }
+      );
+    });
+  }
+
   function renderGeoGuardSettings() {
     normalizeGeoSettings();
     const s = state.settings;
@@ -353,6 +398,21 @@
       passwordSource: source || 'manual',
       updatedAt: new Date().toISOString(),
     };
+  }
+
+  // Cari akun login milik karyawan berdasarkan NIK (role User maupun Admin).
+  function findUserByNik(nik) {
+    const target = String(nik || '').trim().toUpperCase();
+    if (!target) return null;
+    return state.users.find((u) => u && u.id !== 'ADMIN' && String(u.nik || '').trim().toUpperCase() === target) || null;
+  }
+
+  function isBuiltInAdminAccount(userObj) {
+    return Boolean(userObj && userObj.id === 'ADMIN');
+  }
+
+  function findBuiltInAdminAccount() {
+    return state.users.find((u) => u && u.id === 'ADMIN') || null;
   }
 
   function isAdmin() {
@@ -494,75 +554,53 @@
   }
 
   // ---------- Seed Data ----------
+  // Tidak ada data dummy: daftar karyawan, akun, dan absensi dimulai kosong
+  // dan bertambah hanya ketika Admin mendaftarkan user atau menginput absensi.
   function buildDemoEmployees() {
-    return [
-      { id: 'EMP-001', nik: 'EMP-001', name: 'Nadia Pratama', position: 'Project Manager', department: 'Produk & Desain', birthDate: '1994-05-12' },
-      { id: 'EMP-002', nik: 'EMP-002', name: 'Rizky Hidayat', position: 'Software Engineer', department: 'Teknologi', birthDate: '1993-11-23' },
-      { id: 'EMP-003', nik: 'EMP-003', name: 'Siti Rahmawati', position: 'UI/UX Designer', department: 'Produk & Desain', birthDate: '1996-02-08' },
-      { id: 'EMP-004', nik: 'EMP-004', name: 'Dimas Saputra', position: 'QA Analyst', department: 'Teknologi', birthDate: '1992-07-19' },
-      { id: 'EMP-005', nik: 'EMP-005', name: 'Aulia Putri', position: 'HR Specialist', department: 'SDM (HR)', birthDate: '1997-09-30' },
-      { id: 'EMP-006', nik: 'EMP-006', name: 'Fajar Nugroho', position: 'Marketing Lead', department: 'Pemasaran', birthDate: '1991-01-14' },
-      { id: 'EMP-007', nik: 'EMP-007', name: 'Intan Permata', position: 'Finance Staff', department: 'Keuangan', birthDate: '1995-08-25' },
-      { id: 'EMP-008', nik: 'EMP-008', name: 'Hendra Wijaya', position: 'Operations Officer', department: 'Operasional', birthDate: '1990-12-03' },
-    ];
+    return [];
   }
 
-  function buildDemoUsers(employees, existingAdmin) {
-    const adminAcc = existingAdmin && existingAdmin.role === 'admin' && existingAdmin.passwordHash ? existingAdmin : buildAdminUser('admin123', 'default');
-    const userAccs = (employees || []).map((emp) => {
-      const fromBirth = formatBirthDatePassword(emp.birthDate);
-      if (fromBirth) return buildEmployeeUser(emp, fromBirth, 'birthdate');
-      return buildEmployeeUser(emp, String(emp.nik || '').trim().toUpperCase() || '123456', 'manual');
-    });
-    return [adminAcc, ...userAccs];
+  function buildDemoUsers() {
+    return [];
   }
 
+  function buildDemoAttendance() {
+    return [];
+  }
+
+  // Menjamin konsistensi daftar akun terhadap data karyawan tersimpan:
+  // - akun Administrator bawaan selalu ada dan ber-role admin;
+  // - setiap karyawan memiliki akun login (dibuat dari tgl lahir/NIK bila belum ada);
+  // - nama & tanggal lahir akun mengikuti master karyawan terbaru.
+  // Mengembalikan true bila ada perubahan yang perlu disimpan.
   function ensureUsersConsistency() {
     let changed = false;
     if (!Array.isArray(state.users)) { state.users = []; changed = true; }
-    const hasAdmin = state.users.some((u) => u && u.role === 'admin');
-    if (!hasAdmin) {
+    if (!state.users.some((u) => u && u.id === 'ADMIN')) {
       state.users.unshift(buildAdminUser('admin123', 'default'));
+      changed = true;
+    }
+    if (!state.users.some((u) => u && u.role === 'admin')) {
+      const builtIn = state.users.find((u) => u && u.id === 'ADMIN');
+      if (builtIn) builtIn.role = 'admin';
       changed = true;
     }
     for (const emp of state.employees) {
       const nik = String(emp.nik || '').trim().toUpperCase();
       if (!nik) continue;
-      const existing = state.users.find((u) => u && u.role === 'user' && String(u.nik || '').toUpperCase() === nik);
+      const existing = findUserByNik(nik);
       if (!existing) {
         const fromBirth = formatBirthDatePassword(emp.birthDate);
-        const fallbackPwd = fromBirth || String(nik);
+        const fallbackPwd = fromBirth || nik;
         state.users.push(buildEmployeeUser(emp, fallbackPwd, fromBirth ? 'birthdate' : 'manual'));
         changed = true;
-      } else {
-        if (existing.name !== emp.name || (emp.birthDate && existing.birthDate !== emp.birthDate)) {
-          existing.name = emp.name;
-          if (emp.birthDate) existing.birthDate = emp.birthDate;
-          changed = true;
-        }
+      } else if (existing.name !== emp.name || (emp.birthDate && existing.birthDate !== emp.birthDate)) {
+        existing.name = emp.name;
+        if (emp.birthDate) existing.birthDate = emp.birthDate;
+        changed = true;
       }
     }
     return changed;
-  }
-
-  function buildDemoAttendance() {
-    const today = getTodayISO();
-    const yesterday = getOffsetDateISO(1);
-    const nowIso = new Date().toISOString();
-    return [
-      { id: 'ATT-101', nik: 'EMP-001', name: 'Nadia Pratama', position: 'Project Manager', department: 'Produk & Desain', date: today, checkIn: '08:02', checkOut: '', status: 'Hadir', workMode: 'WFO - Kantor Pusat', location: 'Kantor Pusat Jakarta - Lt. 5', notes: 'Standup meeting pagi', geoLat: -6.2088, geoLng: 106.8456, geoAccuracy: 18, geoDistanceKm: 0.0, geoFlags: [], geoFakeSuspect: false, updatedAt: nowIso },
-      { id: 'ATT-102', nik: 'EMP-002', name: 'Rizky Hidayat', position: 'Software Engineer', department: 'Teknologi', date: today, checkIn: '08:15', checkOut: '', status: 'Hadir', workMode: 'WFH - Remote', location: 'Bandung (Remote)', notes: 'Sprint deployment', geoLat: -6.9175, geoLng: 107.6191, geoAccuracy: 32, geoDistanceKm: 120.4, geoFlags: ['Lokasi di luar radius kantor (120.40 km, batas 1 km).'], geoFakeSuspect: true, updatedAt: nowIso },
-      { id: 'ATT-103', nik: 'EMP-003', name: 'Siti Rahmawati', position: 'UI/UX Designer', department: 'Produk & Desain', date: today, checkIn: '08:47', checkOut: '', status: 'Terlambat', workMode: 'WFO - Kantor Pusat', location: 'Kantor Pusat Jakarta - Lt. 3', notes: 'Kendala transportasi', geoLat: -6.2120, geoLng: 106.8480, geoAccuracy: 22, geoDistanceKm: 0.44, geoFlags: [], geoFakeSuspect: false, updatedAt: nowIso },
-      { id: 'ATT-104', nik: 'EMP-004', name: 'Dimas Saputra', position: 'QA Analyst', department: 'Teknologi', date: today, checkIn: '08:11', checkOut: '', status: 'Hadir', workMode: 'WFO - Cabang', location: 'Kantor Cabang Surabaya', notes: 'Regression test modul pembayaran', geoLat: -7.2575, geoLng: 112.7521, geoAccuracy: 28, geoDistanceKm: 663.2, geoFlags: ['Lokasi di luar radius kantor (663.20 km, batas 1 km).'], geoFakeSuspect: true, updatedAt: nowIso },
-      { id: 'ATT-105', nik: 'EMP-005', name: 'Aulia Putri', position: 'HR Specialist', department: 'SDM (HR)', date: today, checkIn: '', checkOut: '', status: 'Izin', workMode: 'WFH - Remote', location: '-', notes: 'Keperluan administrasi keluarga', updatedAt: nowIso },
-      { id: 'ATT-106', nik: 'EMP-006', name: 'Fajar Nugroho', position: 'Marketing Lead', department: 'Pemasaran', date: today, checkIn: '08:25', checkOut: '', status: 'Hadir', workMode: 'Dinas Luar', location: 'Klien Menara Kuningan', notes: 'Presentasi kampanye Q1', geoLat: -6.2320, geoLng: 106.8290, geoAccuracy: 41, geoDistanceKm: 3.19, geoFlags: ['Lokasi di luar radius kantor (3.19 km, batas 1 km).'], geoFakeSuspect: true, updatedAt: nowIso },
-      { id: 'ATT-107', nik: 'EMP-007', name: 'Intan Permata', position: 'Finance Staff', department: 'Keuangan', date: today, checkIn: '', checkOut: '', status: 'Sakit', workMode: 'WFH - Remote', location: '-', notes: 'Demam, surat dokter menyusul', updatedAt: nowIso },
-      { id: 'ATT-108', nik: 'EMP-008', name: 'Hendra Wijaya', position: 'Operations Officer', department: 'Operasional', date: today, checkIn: '07:55', checkOut: '17:05', status: 'Hadir', workMode: 'WFO - Kantor Pusat', location: 'Lobby & Gudang Operasional', notes: 'Shift pagi selesai', geoLat: -6.2065, geoLng: 106.8440, geoAccuracy: 15, geoDistanceKm: 0.31, geoFlags: [], geoFakeSuspect: false, updatedAt: nowIso },
-      { id: 'ATT-201', nik: 'EMP-001', name: 'Nadia Pratama', position: 'Project Manager', department: 'Produk & Desain', date: yesterday, checkIn: '08:05', checkOut: '17:15', status: 'Hadir', workMode: 'WFO - Kantor Pusat', location: 'Kantor Pusat Jakarta - Lt. 5', notes: 'Review roadmap', geoLat: -6.2095, geoLng: 106.8462, geoAccuracy: 20, geoDistanceKm: 0.09, geoFlags: [], geoFakeSuspect: false, updatedAt: nowIso },
-      { id: 'ATT-202', nik: 'EMP-002', name: 'Rizky Hidayat', position: 'Software Engineer', department: 'Teknologi', date: yesterday, checkIn: '08:20', checkOut: '17:40', status: 'Hadir', workMode: 'WFO - Kantor Pusat', location: 'Kantor Pusat Jakarta - Lt. 4', notes: 'Code review & API sync', geoLat: -6.2075, geoLng: 106.8448, geoAccuracy: 19, geoDistanceKm: 0.18, geoFlags: [], geoFakeSuspect: false, updatedAt: nowIso },
-      { id: 'ATT-203', nik: 'EMP-003', name: 'Siti Rahmawati', position: 'UI/UX Designer', department: 'Produk & Desain', date: yesterday, checkIn: '08:08', checkOut: '17:00', status: 'Hadir', workMode: 'WFH - Remote', location: 'Yogyakarta (Remote)', notes: 'Finalisasi prototipe', updatedAt: nowIso },
-      { id: 'ATT-204', nik: 'EMP-006', name: 'Fajar Nugroho', position: 'Marketing Lead', department: 'Pemasaran', date: yesterday, checkIn: '', checkOut: '', status: 'Cuti', workMode: 'WFH - Remote', location: '-', notes: 'Cuti tahunan', updatedAt: nowIso },
-    ];
   }
 
   // ---------- Database Layer (IndexedDB + localStorage mirror) ----------
@@ -584,8 +622,26 @@
     }
   }
 
-  function openIndexedDB() {
+  // Semua operasi IndexedDB diberi batas waktu: transmisi yang tertunda (mis. koneksi
+  // lain mengunci database) tidak boleh menggantung boot/login hingga layar berhenti merespons.
+  const IDB_TIMEOUT_MS = 1500;
+
+  function withIdbTimeout(promise, fallback, ms) {
     return new Promise((resolve) => {
+      let done = false;
+      const timer = setTimeout(() => {
+        if (!done) { done = true; resolve(fallback); }
+      }, ms || IDB_TIMEOUT_MS);
+      Promise.resolve(promise).then((val) => {
+        if (!done) { done = true; clearTimeout(timer); resolve(val); }
+      }, () => {
+        if (!done) { done = true; clearTimeout(timer); resolve(fallback); }
+      });
+    });
+  }
+
+  function openIndexedDB() {
+    const opening = new Promise((resolve) => {
       if (!('indexedDB' in window)) return resolve(null);
       try {
         const req = window.indexedDB.open(DB_NAME, DB_VERSION);
@@ -609,24 +665,27 @@
         resolve(null);
       }
     });
+    return withIdbTimeout(opening, null);
   }
 
   function idbReadAll(storeName) {
-    return new Promise((resolve) => {
+    const reading = new Promise((resolve) => {
       if (!db) return resolve(null);
       try {
         const tx = db.transaction(storeName, 'readonly');
         const req = tx.objectStore(storeName).getAll();
         req.onsuccess = () => resolve(req.result || []);
         req.onerror = () => resolve(null);
+        tx.onabort = () => resolve(null);
       } catch {
         resolve(null);
       }
     });
+    return withIdbTimeout(reading, null);
   }
 
   function idbReplaceAll(storeName, items) {
-    return new Promise((resolve) => {
+    const writing = new Promise((resolve) => {
       if (!db) return resolve(false);
       try {
         const tx = db.transaction(storeName, 'readwrite');
@@ -635,40 +694,46 @@
         for (const item of items) store.put(item);
         tx.oncomplete = () => resolve(true);
         tx.onerror = () => resolve(false);
+        tx.onabort = () => resolve(false);
       } catch {
         resolve(false);
       }
     });
+    return withIdbTimeout(writing, false);
   }
 
   // Upsert satu record tanpa menyentuh record lain di IndexedDB.
   function idbPut(storeName, item) {
-    return new Promise((resolve) => {
+    const writing = new Promise((resolve) => {
       if (!db) return resolve(false);
       try {
         const tx = db.transaction(storeName, 'readwrite');
         tx.objectStore(storeName).put(item);
         tx.oncomplete = () => resolve(true);
         tx.onerror = () => resolve(false);
+        tx.onabort = () => resolve(false);
       } catch {
         resolve(false);
       }
     });
+    return withIdbTimeout(writing, false);
   }
 
   // Hapus satu record saja dari IndexedDB (hanya dipanggil setelah admin konfirmasi).
   function idbDelete(storeName, key) {
-    return new Promise((resolve) => {
+    const removing = new Promise((resolve) => {
       if (!db) return resolve(false);
       try {
         const tx = db.transaction(storeName, 'readwrite');
         tx.objectStore(storeName).delete(key);
         tx.oncomplete = () => resolve(true);
         tx.onerror = () => resolve(false);
+        tx.onabort = () => resolve(false);
       } catch {
         resolve(false);
       }
     });
+    return withIdbTimeout(removing, false);
   }
 
   const DRAFT_KEY = 'absenlokal_draft_v1';
@@ -814,7 +879,11 @@
   }
 
   async function initDatabase() {
-    db = await openIndexedDB();
+    try {
+      db = await openIndexedDB();
+    } catch {
+      db = null;
+    }
     const savedSettings = lsGet(LS_KEYS.settings);
     if (savedSettings && savedSettings.lateThreshold) {
       state.settings = { ...state.settings, ...savedSettings };
@@ -839,12 +908,12 @@
       if (Array.isArray(lsUsr) && lsUsr.length > 0) usr = lsUsr;
     }
 
-    // Jangan pernah menimpa data: hanya isi data contoh ketika semua penyimpanan benar-benar kosong.
+    // Tidak ada data dummy: mulai dari database bersih (hanya akun Admin bawaan).
     const noStoredData = (!att || att.length === 0) && (!emp || emp.length === 0) && (!usr || usr.length === 0);
     if (!wasInit && noStoredData) {
-      state.employees = buildDemoEmployees();
-      state.attendance = buildDemoAttendance();
-      state.users = buildDemoUsers(state.employees, null);
+      state.employees = [];
+      state.attendance = [];
+      state.users = [buildAdminUser('admin123', 'default')];
       await persistAll();
     } else {
       state.employees = Array.isArray(emp) ? emp : [];
@@ -854,7 +923,13 @@
       if (migrated) {
         await persistAll();
       } else {
-        storageEngine = db ? 'IndexedDB + localStorage' : (lsSet(LS_KEYS.initialized, true) ? 'localStorage' : 'Memori Sesi');
+        // Selaraskan mirror localStorage dengan data yang berhasil dibaca dari IndexedDB.
+        lsSet(LS_KEYS.attendance, state.attendance);
+        lsSet(LS_KEYS.employees, state.employees);
+        lsSet(LS_KEYS.users, state.users);
+        lsSet(LS_KEYS.settings, state.settings);
+        lsSet(LS_KEYS.initialized, true);
+        storageEngine = db ? 'IndexedDB + localStorage' : 'localStorage';
         state.lastSync = new Date();
         updateHeaderDbBadge();
       }
@@ -1016,6 +1091,7 @@
     const date = state.selectedDate;
     document.getElementById('dashboardDate').value = date;
     document.getElementById('quickThresholdLabel').textContent = 'Batas tepat waktu: ' + (state.settings.lateThreshold || '08:30');
+    renderQuickGeoForCurrentSelection();
 
     const visibleAll = getVisibleAttendance();
     const dayRecords = visibleAll.filter((r) => r.date === date);
@@ -1129,6 +1205,40 @@
         ).join('');
 
     if (isUser()) renderUserHistory();
+    renderQuickGeoForCurrentSelection();
+  }
+
+  // ---------- Render Functions ----------
+
+  // Tampilkan posisi GPS terakhir karyawan terpilih (atau milik User yang login) di kartu Absen Cepat.
+  function renderQuickGeoForCurrentSelection() {
+    const bar = document.getElementById('quickGeoStatus');
+    if (!bar) return;
+    let nik = '';
+    if (isUser()) {
+      nik = String((state.currentUser && state.currentUser.nik) || '').toUpperCase();
+    } else {
+      const sel = document.getElementById('quickEmployee');
+      nik = sel ? String(sel.value || '').toUpperCase() : '';
+    }
+    if (!nik) {
+      renderQuickGeoFromRecord(null);
+      return;
+    }
+    const records = state.attendance
+      .filter((r) => String(r.nik || '').toUpperCase() === nik && r.date === state.selectedDate && r.geoLat != null && r.geoLng != null)
+      .sort((a, b) => String(b.updatedAt || '').localeCompare(String(a.updatedAt || '')));
+    const todayRec = records[0] || null;
+    if (todayRec) { renderQuickGeoFromRecord(todayRec); return; }
+    const lastAny = [...state.attendance]
+      .filter((r) => String(r.nik || '').toUpperCase() === nik && r.geoLat != null && r.geoLng != null)
+      .sort((a, b) => (String(b.date || '') + String(b.updatedAt || '')).localeCompare(String(a.date || '') + String(a.updatedAt || '')))[0] || null;
+    if (lastAny) {
+      const coords = Number(lastAny.geoLat).toFixed(5) + ', ' + Number(lastAny.geoLng).toFixed(5);
+      setQuickGeoStatus('', 'Posisi terakhir (' + (lastAny.date || '-') + ')', coords, 'badge-neutral');
+    } else {
+      renderQuickGeoFromRecord(null);
+    }
   }
 
   function renderUserHistory() {
@@ -1247,11 +1357,30 @@
   function renderAttendanceMap() {
     const mapEl = document.getElementById('attendanceMap');
     if (!mapEl) return;
-    const all = getLastAttendanceWithGeoPerUser();
+    const geoAll = getLastAttendanceWithGeoPerUser();
+    // Setiap user yang ditambahkan (belum ada GPS) tetap tampil di daftar pengecekan lokasi.
+    const geoByNik = new Map(geoAll.map((r) => [String(r.nik || '').toUpperCase(), r]));
+    const registered = [];
+    const registeredNik = new Set();
+    for (const e of state.employees) {
+      const nik = String(e.nik || '').trim().toUpperCase();
+      if (!nik || registeredNik.has(nik)) continue;
+      registeredNik.add(nik);
+      registered.push({ nik, name: e.name || nik, position: e.position || '', department: e.department || '' });
+    }
+    for (const u of state.users) {
+      if (!u || u.id === 'ADMIN') continue;
+      const nik = String(u.nik || u.username || '').trim().toUpperCase();
+      if (!nik || nik === 'ADMIN' || registeredNik.has(nik)) continue;
+      registeredNik.add(nik);
+      registered.push({ nik, name: u.name || nik, position: '', department: '' });
+    }
+    const all = registered.map((p) => geoByNik.get(p.nik) || { nik: p.nik, name: p.name, position: p.position, department: p.department, geoPending: true })
+      .concat(geoAll.filter((r) => !registeredNik.has(String(r.nik || '').toUpperCase())));
     const sel = document.getElementById('mapPetaFilterNik');
     const past = sel ? sel.value : '';
     if (sel) {
-      const opts = ['<option value="">Semua User</option>'].concat(all.map((r) => '<option value="' + escapeHtml(r.nik) + '">' + escapeHtml(r.nik + ' · ' + r.name) + '</option>'));
+      const opts = ['<option value="">Semua User</option>'].concat(all.map((r) => '<option value="' + escapeHtml(r.nik) + '">' + escapeHtml(r.nik + ' · ' + r.name) + (r.geoPending ? ' (menunggu GPS)' : '') + '</option>'));
       const html = opts.join('');
       if (sel.innerHTML !== html) sel.innerHTML = html;
       sel.value = all.some((r) => r.nik === past) ? past : '';
@@ -1264,27 +1393,35 @@
     if (countEl) countEl.textContent = items.length + ' user';
     if (listEl) {
       listEl.innerHTML = items.length === 0
-        ? '<div class="map-empty-list">Belum ada user dengan data koordinat GPS.</div>'
+        ? '<div class="map-empty-list">Belum ada user terdaftar. Tambahkan user dari menu Database Local untuk memulai pengecekan lokasi.</div>'
         : items.map((r) => {
+            const isPending = Boolean(r.geoPending);
             const dist = r.geoDistanceKm != null ? ' · ' + Number(r.geoDistanceKm).toFixed(2) + ' km' : '';
-            return '<button type="button" class="map-user-item' + (r.geoFakeSuspect ? ' is-suspect' : '') + '" data-map-nik="' + escapeHtml(r.nik) + '">' +
+            const sub = isPending
+              ? 'Menunggu data GPS pertama'
+              : escapeHtml(r.date || '-') + ' ' + escapeHtml(r.checkIn || '--:--') + dist + (r.geoFakeSuspect ? ' · GPS Mencurigakan' : '');
+            return '<button type="button" class="map-user-item' + (r.geoFakeSuspect ? ' is-suspect' : '') + (isPending ? ' is-pending' : '') + '" data-map-nik="' + escapeHtml(r.nik) + '">' +
               '<span class="map-user-avatar">' + escapeHtml(String(r.name || r.nik).trim().slice(0, 2).toUpperCase()) + '</span>' +
               '<span class="map-user-meta">' +
                 '<span class="nm">' + escapeHtml(r.name || r.nik) + '</span>' +
-                '<span class="sub">' + escapeHtml(r.date || '-') + ' ' + escapeHtml(r.checkIn || '--:--') + dist + (r.geoFakeSuspect ? ' · GPS Mencurigakan' : '') + '</span>' +
+                '<span class="sub">' + sub + '</span>' +
               '</span>' +
             '</button>';
           }).join('');
     }
 
     const emptyNote = document.getElementById('mapEmptyNote');
-    const proj = projectGeoPoints(items);
-    if (!proj || items.length === 0) {
-      if (emptyNote) emptyNote.classList.toggle('hidden', items.length > 0);
-      if (items.length === 0) {
-        mapEl.querySelectorAll('svg.map-svg, .map-tooltip, .map-legend').forEach((n) => n.remove());
-        return;
+    const geoItems = items.filter((r) => !r.geoPending);
+    const proj = projectGeoPoints(geoItems);
+    if (!proj || geoItems.length === 0) {
+      if (emptyNote) {
+        emptyNote.textContent = items.length > 0
+          ? 'User terdaftar tetapi belum ada data koordinat GPS. Titik lokasi muncul setelah absensi dengan tombol GPS.'
+          : 'Belum ada user terdaftar. Tambahkan user untuk memulai pengecekan lokasi.';
+        emptyNote.classList.remove('hidden');
       }
+      mapEl.querySelectorAll('svg.map-svg, .map-tooltip, .map-legend').forEach((n) => n.remove());
+      return;
     }
     if (emptyNote) emptyNote.classList.add('hidden');
 
@@ -1309,7 +1446,7 @@
       placed.push({ x: ox, y: oy });
     }
     // Pin user (sebar pin yang bertumpuk agar tetap terbaca)
-    for (const r of items) {
+    for (const r of geoItems) {
       let x = clamp(xOf(Number(r.geoLng)), 16, W - 16);
       let y = clamp(yOf(Number(r.geoLat)), 28, H - 14);
       let guard = 0;
@@ -1340,7 +1477,15 @@
       const pin = mapEl.querySelector('.map-pin[data-map-nik="' + CSS.escape(nik) + '"]');
       mapEl.querySelectorAll('.map-tooltip').forEach((n) => n.remove());
       mapEl.querySelectorAll('.map-pin.active').forEach((n) => n.classList.remove('active'));
-      if (!r || !pin) return;
+      if (!r || r.geoPending) {
+        if (r && listEl) {
+          listEl.querySelectorAll('.active').forEach((n) => n.classList.remove('active'));
+          const btn = listEl.querySelector('[data-map-nik="' + CSS.escape(nik) + '"]');
+          if (btn) btn.classList.add('active');
+        }
+        return;
+      }
+      if (!pin) return;
       pin.classList.add('active');
       const tip = document.createElement('div');
       tip.className = 'map-tooltip';
@@ -1443,16 +1588,26 @@
 
     const sortedEmp = [...state.employees].sort((a, b) => a.nik.localeCompare(b.nik, 'id'));
     document.getElementById('employeeTableBody').innerHTML = sortedEmp.length === 0
-      ? '<tr><td colspan="4" class="text-center muted" style="padding:18px;">Belum ada data karyawan lokal.</td></tr>'
+      ? '<tr><td colspan="5" class="text-center muted" style="padding:18px;">Belum ada data karyawan lokal.</td></tr>'
       : sortedEmp.map((e) => {
-          const usr = state.users.find((u) => u.role === 'user' && String(u.nik || '').toUpperCase() === String(e.nik || '').toUpperCase());
+          const usr = findUserByNik(e.nik);
+          const isAccAdmin = Boolean(usr && usr.role === 'admin');
+          const isSelf = Boolean(usr && state.currentUser && usr.id === state.currentUser.userId);
           const srcLabel = usr ? getPasswordSourceLabel(usr.passwordSource) : 'Belum ada akun';
+          const roleBadge = '<span class="status-badge ' + (isAccAdmin ? 'badge-cuti' : 'badge-izin') + ' text-xs">' + (isAccAdmin ? 'Admin' : 'User') + '</span>';
+          const roleBtn = !usr
+            ? ''
+            : (isAccAdmin
+              ? '<button type="button" class="btn btn-secondary btn-xs" data-action="set-role" data-role="user" data-id="' + escapeHtml(e.nik) + '"' + (isSelf ? ' disabled title="Anda sedang login dengan akun ini"' : '') + '>Jadikan User</button>'
+              : '<button type="button" class="btn btn-primary btn-xs" data-action="set-role" data-role="admin" data-id="' + escapeHtml(e.nik) + '">Jadikan Admin</button>');
           const dobText = e.birthDate ? 'Lahir: ' + escapeHtml(e.birthDate) : 'Tanpa tgl lahir';
           return '<tr>' +
             '<td class="mono">' + escapeHtml(e.nik) + '</td>' +
             '<td><div class="strong">' + escapeHtml(e.name) + '</div><div class="muted">' + escapeHtml(e.position) + ' · ' + escapeHtml(e.department) + '</div></td>' +
-            '<td><div class="text-xs">' + dobText + '</div><div class="muted text-xs">' + escapeHtml(srcLabel) + '</div></td>' +
+            '<td><div class="text-xs">' + dobText + '</div><div class="muted text-xs">' + srcLabel + '</div></td>' +
+            '<td>' + roleBadge + '</td>' +
             '<td class="text-right"><div class="table-action-group">' +
+              roleBtn +
               '<button type="button" class="btn btn-secondary btn-xs" data-action="reset-pwd" data-id="' + escapeHtml(e.nik) + '">Reset Pwd</button>' +
               '<button type="button" class="btn btn-danger btn-xs" data-action="delete-emp" data-id="' + escapeHtml(e.id) + '">Hapus</button>' +
             '</div></td>' +
@@ -1553,9 +1708,15 @@
 
   function openCredentialModal(info) {
     lastCredential = info;
+    const isAdminRole = info.role === 'admin';
     document.getElementById('credName').textContent = info.name + (info.position ? ' (' + info.position + ')' : '');
     document.getElementById('credUsername').textContent = info.username;
     document.getElementById('credPassword').textContent = info.password;
+    const roleEl = document.getElementById('credRole');
+    if (roleEl) {
+      roleEl.className = 'status-badge ' + (isAdminRole ? 'badge-cuti' : 'badge-izin');
+      roleEl.textContent = isAdminRole ? 'Admin' : 'User';
+    }
     document.getElementById('credSource').textContent = getPasswordSourceLabel(info.source);
     document.getElementById('credentialModal').classList.remove('hidden');
   }
@@ -1572,7 +1733,9 @@
     document.getElementById('resetPwdBirthDate').value = emp.birthDate || '';
     document.getElementById('resetPwdMode').value = emp.birthDate ? 'birthdate' : 'manual';
     document.getElementById('resetPwdManual').value = '';
-    document.getElementById('resetPwdTargetText').textContent = 'Buat password baru untuk ' + emp.name + ' (' + emp.nik + '). Password lama langsung tidak berlaku.';
+    const acc = findUserByNik(emp.nik);
+    const roleLabel = acc && acc.role === 'admin' ? 'Admin' : 'User';
+    document.getElementById('resetPwdTargetText').textContent = 'Buat password baru untuk ' + emp.name + ' (' + emp.nik + ', role ' + roleLabel + '). Password lama langsung tidak berlaku.';
     refreshResetPasswordPreview();
     document.getElementById('resetPwdModal').classList.remove('hidden');
   }
@@ -1587,6 +1750,8 @@
     document.getElementById('empModalNik').value = suggestNextNik();
     document.getElementById('empModalPwdMode').value = 'auto';
     document.getElementById('empModalPwdManual').value = '';
+    const modalRoleSel = document.getElementById('empModalRole');
+    if (modalRoleSel) modalRoleSel.value = 'user';
     refreshModalPasswordPreview();
     document.getElementById('employeeModal').classList.remove('hidden');
     document.getElementById('empModalName').focus();
@@ -2484,11 +2649,13 @@
       const input = document.getElementById('loginPassword');
       input.type = input.type === 'password' ? 'text' : 'password';
     });
-    document.getElementById('loginForm').addEventListener('submit', (e) => {
+    document.getElementById('loginForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       const rawUser = document.getElementById('loginUsername').value.trim();
       const rawPass = document.getElementById('loginPassword').value;
       const errEl = document.getElementById('loginError');
+      // Pastikan proses boot/initDatabase sudah selesai agar daftar akun sudah termuat.
+      try { await state.bootPromise; } catch {}
       const needle = rawUser.toLowerCase();
       const matched = state.users.find((u) =>
         u && (String(u.username || '').toLowerCase() === needle || (u.nik && String(u.nik).toLowerCase() === needle))
@@ -2595,7 +2762,10 @@
       let quickGeo = null;
 
       if (geoGuard.geoGuardEnabled && !isAbsent) {
-        if (!navigator.geolocation) return showToast('Anti Fake GPS aktif: browser tidak mendukung GPS.', 'error');
+        if (!navigator.geolocation) {
+          setQuickGeoStatus('error', 'Clock In ditolak', 'Browser tidak mendukung GPS.', 'badge-alpha');
+          return showToast('Anti Fake GPS aktif: browser tidak mendukung GPS.', 'error');
+        }
         try {
           quickGeo = await new Promise((resolve, reject) => {
             navigator.geolocation.getCurrentPosition(
@@ -2605,10 +2775,29 @@
             );
           });
         } catch {
+          setQuickGeoStatus('error', 'Clock In ditolak', 'Akses lokasi ditolak. Aktifkan GPS untuk Clock In.', 'badge-alpha');
           return showToast('Anti Fake GPS aktif: akses lokasi ditolak. Aktifkan GPS untuk Clock In.', 'error');
         }
         if (quickGeo && quickGeo.suspect) {
+          setQuickGeoStatus('error', 'Clock In ditolak', quickGeo.flags[0] || 'Lokasi dianggap tidak valid.', 'badge-alpha');
           return showToast('Clock In ditolak — ' + quickGeo.flags[0], 'error');
+        }
+      }
+
+      // Posisi GPS selalu diambil saat Clock In (tidak hanya saat Anti Fake GPS aktif),
+      // agar koordinat posisi karyawan tercatat otomatis.
+      if (!isAbsent && !quickGeo) {
+        setQuickGeoStatus('loading', 'Mengambil posisi GPS...', 'Izinkan akses lokasi bila browser meminta.', 'badge-izin');
+        const captured = await captureQuickGeo(idx >= 0 ? state.attendance[idx] : null);
+        if (captured.geo) {
+          quickGeo = captured.geo;
+        } else if (geoGuard.geoGuardEnabled) {
+          setQuickGeoStatus('error', 'Clock In ditolak', captured.error || 'Lokasi wajib aktif.', 'badge-alpha');
+          return showToast('Anti Fake GPS aktif: ' + (captured.error || 'akses lokasi ditolak.'), 'error');
+        } else {
+          const reason = captured.error || 'Posisi tidak tersedia.';
+          setQuickGeoStatus('warn', 'Posisi tidak tersedia', reason + ' Absensi tetap dicatat tanpa koordinat.', 'badge-terlambat');
+          showToast(reason + ' Clock In dicatat tanpa posisi GPS.', 'warning');
         }
       }
 
@@ -2621,6 +2810,7 @@
           status: finalStatus,
           workMode,
           ...(quickGeo ? {
+            location: Number(quickGeo.lat).toFixed(5) + ', ' + Number(quickGeo.lng).toFixed(5),
             geoLat: quickGeo.lat, geoLng: quickGeo.lng, geoAccuracy: quickGeo.accuracy,
             geoDistanceKm: quickGeo.distanceKm != null ? Math.round(quickGeo.distanceKm * 100) / 100 : null,
             geoFlags: quickGeo.flags, geoFakeSuspect: quickGeo.suspect,
@@ -2628,11 +2818,12 @@
           updatedAt: new Date().toISOString(),
         };
         savedQuick = state.attendance[idx];
-        quickClockInMsg = 'Data kehadiran ' + emp.name + ' diperbarui (' + finalStatus + ').';
+        quickClockInMsg = 'Data kehadiran ' + emp.name + ' diperbarui (' + finalStatus + ').' + (quickGeo ? ' Posisi: ' + Number(quickGeo.lat).toFixed(5) + ', ' + Number(quickGeo.lng).toFixed(5) + '.' : '');
       } else {
         savedQuick = {
           id: generateId('ATT'), nik: emp.nik, name: emp.name, position: emp.position, department: emp.department, date,
-          checkIn: isAbsent ? '' : nowTime, checkOut: '', status: finalStatus, workMode, location: workMode,
+          checkIn: isAbsent ? '' : nowTime, checkOut: '', status: finalStatus, workMode,
+          location: quickGeo ? (Number(quickGeo.lat).toFixed(5) + ', ' + Number(quickGeo.lng).toFixed(5)) : workMode,
           notes: 'Dicatat via Absen Cepat',
           ...(quickGeo ? {
             geoLat: quickGeo.lat, geoLng: quickGeo.lng, geoAccuracy: quickGeo.accuracy,
@@ -2642,9 +2833,10 @@
           updatedAt: new Date().toISOString(),
         };
         state.attendance.unshift(savedQuick);
-        quickClockInMsg = 'Clock In berhasil: ' + emp.name + ' (' + finalStatus + ').';
+        quickClockInMsg = 'Clock In berhasil: ' + emp.name + ' (' + finalStatus + ').' + (quickGeo ? ' Posisi: ' + Number(quickGeo.lat).toFixed(5) + ', ' + Number(quickGeo.lng).toFixed(5) + '.' : '');
       }
       await persistAttendanceRecord(savedQuick);
+      renderQuickGeoFromRecord(savedQuick);
       renderAll();
       showToast(quickClockInMsg);
     });
@@ -2713,6 +2905,7 @@
       const birthDate = document.getElementById('empModalBirthDate').value || '';
       const mode = document.getElementById('empModalPwdMode').value || 'auto';
       const manualPwd = document.getElementById('empModalPwdManual').value;
+      const chosenRole = document.getElementById('empModalRole') && document.getElementById('empModalRole').value === 'admin' ? 'admin' : 'user';
       if (!nik || !name || !position || !department) {
         showToast('Lengkapi NIK, nama, posisi, dan divisi terlebih dahulu.', 'warning');
         return;
@@ -2729,9 +2922,11 @@
       }
       const item = { id: nik, nik, name, position, department, birthDate };
       state.employees.push(item);
-      const uIdx = state.users.findIndex((u) => u.role === 'user' && String(u.nik || '').toUpperCase() === nik);
+      const existingAcc = findUserByNik(nik);
       const userAcc = buildEmployeeUser(item, pwdInfo.plain, pwdInfo.source);
-      if (uIdx >= 0) state.users[uIdx] = userAcc;
+      // Role yang dipilih Admin di modal langsung diterapkan pada akun baru.
+      userAcc.role = chosenRole;
+      if (existingAcc) state.users[state.users.indexOf(existingAcc)] = userAcc;
       else state.users.push(userAcc);
 
       await persistAll();
@@ -2740,8 +2935,8 @@
       applyEmployeeToInputForm(nik);
       saveFormDraftSilently();
       renderAll();
-      showToast('User ' + name + ' (' + nik + ') berhasil dibuat beserta akun login.');
-      openCredentialModal({ name, position, username: nik, password: pwdInfo.plain, source: pwdInfo.source });
+      showToast('User ' + name + ' (' + nik + ') berhasil dibuat beserta akun login (' + (userAcc.role === 'admin' ? 'Admin' : 'User') + ').');
+      openCredentialModal({ name, position, username: nik, password: pwdInfo.plain, source: pwdInfo.source, role: userAcc.role });
     });
 
     // Credential Modal Events
@@ -2753,10 +2948,11 @@
     document.getElementById('btnCopyCredential').addEventListener('click', async () => {
       if (!lastCredential) return;
       const text = [
-        'Akun AbsenLokal (User)',
+        'Akun AbsenLokal (' + (lastCredential.role === 'admin' ? 'Admin' : 'User') + ')',
         'Nama: ' + lastCredential.name,
         'Username / NIK: ' + lastCredential.username,
         'Password: ' + lastCredential.password,
+        'Role: ' + (lastCredential.role === 'admin' ? 'Admin' : 'User'),
         'Sumber: ' + getPasswordSourceLabel(lastCredential.source),
       ].join('\n');
       try {
@@ -2791,15 +2987,19 @@
         return;
       }
       emp.birthDate = birthDate;
-      const uIdx = state.users.findIndex((u) => u.role === 'user' && String(u.nik || '').toUpperCase() === nik);
+      const existingAcc = findUserByNik(nik);
       const userAcc = buildEmployeeUser(emp, pwdInfo.plain, pwdInfo.source);
-      if (uIdx >= 0) state.users[uIdx] = userAcc;
-      else state.users.push(userAcc);
+      if (existingAcc) {
+        userAcc.role = existingAcc.role === 'admin' ? 'admin' : 'user';
+        state.users[state.users.indexOf(existingAcc)] = userAcc;
+      } else {
+        state.users.push(userAcc);
+      }
       await persistAll();
       closeResetPwdModal();
       renderAll();
       showToast('Password untuk ' + emp.name + ' (' + nik + ') berhasil diperbarui.');
-      openCredentialModal({ name: emp.name, position: emp.position, username: nik, password: pwdInfo.plain, source: pwdInfo.source });
+      openCredentialModal({ name: emp.name, position: emp.position, username: nik, password: pwdInfo.plain, source: pwdInfo.source, role: userAcc.role });
     });
 
     ['inputName', 'inputPosition', 'inputDepartment', 'inputDate', 'inputStatus', 'inputCheckIn', 'inputCheckOut', 'inputWorkMode', 'inputLocation'].forEach((id) => {
@@ -2941,7 +3141,7 @@
           const newEmp = { id: rec.nik, nik: rec.nik, name: rec.name, position: rec.position, department: rec.department, birthDate: '' };
           state.employees.push(newEmp);
           const pwd = newEmp.nik;
-          state.users.push(buildEmployeeUser(newEmp, pwd, 'manual'));
+          if (!findUserByNik(newEmp.nik)) state.users.push(buildEmployeeUser(newEmp, pwd, 'manual'));
           newCred = { name: newEmp.name, position: newEmp.position, username: newEmp.nik, password: pwd, source: 'manual' };
           empChanged = true;
         } else if (existingEmp.id === rec.nik &&
@@ -3004,13 +3204,59 @@
         });
       } else if (action === 'reset-pwd') {
         openResetPwdModal(id);
+      } else if (action === 'set-role') {
+        if (!requireAdmin('assign role Admin/User')) return;
+        const targetNik = String(id || '').trim().toUpperCase();
+        const targetRole = btn.dataset.role === 'admin' ? 'admin' : 'user';
+        const acc = findUserByNik(targetNik);
+        const emp = state.employees.find((x) => String(x.nik || '').toUpperCase() === targetNik);
+        if (!acc) {
+          showToast('Akun login untuk NIK ' + targetNik + ' tidak ditemukan.', 'warning');
+          return;
+        }
+        if (isBuiltInAdminAccount(acc)) {
+          showToast('Akun Administrator bawaan tidak dapat diubah rolenya.', 'warning');
+          return;
+        }
+        const selfNow = Boolean(state.currentUser && state.currentUser.userId === acc.id);
+        if (targetRole === 'user' && selfNow) {
+          showToast('Anda tidak dapat menurunkan akun yang sedang login menjadi User.', 'warning');
+          return;
+        }
+        if (acc.role === targetRole) {
+          showToast(acc.name + ' (' + targetNik + ') sudah ber-role ' + (targetRole === 'admin' ? 'Admin' : 'User') + '.');
+          return;
+        }
+        const labelName = acc.name || (emp && emp.name) || targetNik;
+        const confirmMsg = targetRole === 'admin'
+          ? 'Jadikan ' + labelName + ' (' + targetNik + ') sebagai Admin? Akun ini akan mendapat akses penuh (semua tab, laporan, Database Local, dan dapat assign role akun lain).'
+          : 'Kembalikan ' + labelName + ' (' + targetNik + ') menjadi User Attendance? Akses penuh Admin akan dicabut dan ia hanya melihat data absensi miliknya sendiri.';
+        const confirmTitle = targetRole === 'admin' ? 'Assign Role Admin' : 'Cabut Role Admin';
+        openConfirm(confirmTitle, confirmMsg, async () => {
+          acc.role = targetRole;
+          acc.updatedAt = new Date().toISOString();
+          // Samakan sesi tersimpan agar akun target langsung memakai role baru saat aktif kembali.
+          const savedSess = loadSession();
+          if (savedSess && savedSess.userId === acc.id) saveSession({ ...savedSess, role: targetRole });
+          await persistAll();
+          renderAll();
+          showToast(labelName + ' (' + targetNik + ') sekarang ber-role ' + (targetRole === 'admin' ? 'Admin' : 'User') + '.');
+        });
       } else if (action === 'delete-emp') {
         if (!requireAdmin('hapus karyawan/user')) return;
         const emp = state.employees.find((x) => x.id === id);
         if (!emp) return;
-        openConfirm('Hapus User & Karyawan', 'Hapus ' + emp.name + ' (' + emp.nik + ') beserta akun login-nya dari lokal? Riwayat absensi lama tetap tersimpan.', async () => {
+        const empAcc = findUserByNik(emp.nik);
+        if (empAcc && state.currentUser && empAcc.id === state.currentUser.userId) {
+          showToast('Anda tidak dapat menghapus akun yang sedang login.', 'warning');
+          return;
+        }
+        const empAccAdmin = Boolean(empAcc && empAcc.role === 'admin');
+        const delTitle = empAccAdmin ? 'Hapus Admin & Karyawan' : 'Hapus User & Karyawan';
+        const delMsg = (empAccAdmin ? 'Hapus karyawan & akun ADMIN ' : 'Hapus ') + emp.name + ' (' + emp.nik + ') beserta akun login-nya dari lokal? Riwayat absensi lama tetap tersimpan.' + (empAccAdmin ? ' Akun Administrator bawaan (admin) tetap tersedia.' : '');
+        openConfirm(delTitle, delMsg, async () => {
           state.employees = state.employees.filter((x) => x.id !== id);
-          state.users = state.users.filter((u) => !(u.role === 'user' && String(u.nik || '').toUpperCase() === String(emp.nik || '').toUpperCase()));
+          state.users = state.users.filter((u) => !(u && !isBuiltInAdminAccount(u) && String(u.nik || '').toUpperCase() === String(emp.nik || '').toUpperCase()));
           await persistAll();
           renderAll();
           showToast('User/karyawan berhasil dihapus.');
@@ -3052,6 +3298,7 @@
       const birthDate = document.getElementById('empBirthDate').value || '';
       const mode = document.getElementById('empPwdMode').value || 'auto';
       const manualPwd = document.getElementById('empPwdManual').value;
+      const chosenRole = document.getElementById('empRole') && document.getElementById('empRole').value === 'admin' ? 'admin' : 'user';
       const pwdInfo = resolvePasswordDraft(birthDate, mode, manualPwd);
       if (!pwdInfo.plain) {
         showToast(mode === 'manual' ? 'Ketik password manual minimal ' + MIN_USER_PASSWORD_LENGTH + ' karakter.' : 'Isi Tanggal Lahir atau pilih mode Input Manual.', 'warning');
@@ -3067,16 +3314,19 @@
       };
       const idx = state.employees.findIndex((x) => x.nik === nik);
       if (idx >= 0) { state.employees[idx] = item; showToast('Data karyawan ' + nik + ' & password diperbarui.'); }
-      else { state.employees.push(item); showToast('User ' + item.name + ' (' + nik + ') ditambahkan.'); }
-      const uIdx = state.users.findIndex((u) => u.role === 'user' && String(u.nik || '').toUpperCase() === nik);
+      else { state.employees.push(item); showToast((chosenRole === 'admin' ? 'Admin ' : 'User ') + item.name + ' (' + nik + ') ditambahkan.'); }
+      const existingAcc = findUserByNik(nik);
       const userAcc = buildEmployeeUser(item, pwdInfo.plain, pwdInfo.source);
-      if (uIdx >= 0) state.users[uIdx] = userAcc;
+      userAcc.role = chosenRole;
+      if (existingAcc) state.users[state.users.indexOf(existingAcc)] = userAcc;
       else state.users.push(userAcc);
       e.target.reset();
+      const roleSel = document.getElementById('empRole');
+      if (roleSel) roleSel.value = 'user';
       refreshEmpFormPasswordPreview();
       await persistAll();
       renderAll();
-      openCredentialModal({ name: item.name, position: item.position, username: nik, password: pwdInfo.plain, source: pwdInfo.source });
+      openCredentialModal({ name: item.name, position: item.position, username: nik, password: pwdInfo.plain, source: pwdInfo.source, role: userAcc.role });
     });
 
     document.getElementById('adminPasswordForm').addEventListener('submit', async (e) => {
@@ -3084,7 +3334,7 @@
       if (!requireAdmin('ubah password Admin')) return;
       const curPwd = document.getElementById('adminCurrentPwd').value;
       const newPwd = document.getElementById('adminNewPwd').value;
-      const adminAcc = state.users.find((u) => u.role === 'admin');
+      const adminAcc = findBuiltInAdminAccount() || state.users.find((u) => u.role === 'admin');
       if (!adminAcc || !verifyPassword(curPwd, adminAcc)) {
         showToast('Password Admin saat ini tidak cocok.', 'error');
         return;
@@ -3203,6 +3453,10 @@
               if (!state.users.some((x) => x.id === u.id)) state.users.push(u);
             });
           }
+          // Jangan biarkan seluruh akun berkemampuan assign role hilang — akun Administrator bawaan selalu tersedia.
+          if (!state.users.some((x) => x && x.role === 'admin')) {
+            state.users.unshift(buildAdminUser('admin123', 'default'));
+          }
           if (parsed && parsed.settings && parsed.settings.lateThreshold) {
             state.settings = { ...state.settings, ...parsed.settings };
             normalizeGeoSettings();
@@ -3220,34 +3474,33 @@
       reader.readAsText(file);
     });
 
-    document.getElementById('btnDbSeedDemo').addEventListener('click', () => {
-      if (!requireAdmin('muat data contoh')) return;
-      openConfirm('Muat Data Contoh', 'Tambahkan data contoh absensi, karyawan & akun user demo ke Database Local? Data yang sudah ada tetap dipertahankan.', async () => {
-        const existingAdmin = state.users.find((u) => u.role === 'admin');
-        const demoAtt = buildDemoAttendance().filter((d) => !state.attendance.some((r) => r.id === d.id));
-        state.attendance = state.attendance.concat(demoAtt);
-        buildDemoEmployees().forEach((e) => {
-          if (!state.employees.some((x) => x.nik === e.nik)) state.employees.push(e);
+    const seedBtn = document.getElementById('btnDbSeedDemo');
+    if (seedBtn) {
+      // Tidak ada data dummy: tombol ini menjadi reset data terpakai (kembali ke database bersih).
+      seedBtn.addEventListener('click', () => {
+        if (!requireAdmin('reset data terpakai')) return;
+        openConfirm('Reset Data Terpakai', 'Kosongkan seluruh data absensi, daftar karyawan & akun user lokal (kembali ke database bersih tanpa dummy)? Akun Admin tetap aman.', async () => {
+          const existingAdmin = findBuiltInAdminAccount();
+          clearFormDraftSilently();
+          state.attendance = [];
+          state.employees = [];
+          state.users = [existingAdmin || buildAdminUser('admin123', 'default')];
+          state.selectedDate = getTodayISO();
+          await persistAll();
+          renderAll();
+          showToast('Data terpakai berhasil direset. Database kembali bersih.', 'warning');
         });
-        const demoUsers = buildDemoUsers(state.employees, existingAdmin);
-        demoUsers.forEach((u) => {
-          if (!state.users.some((x) => x.id === u.id)) state.users.push(u);
-        });
-        state.selectedDate = getTodayISO();
-        await persistAll();
-        renderAll();
-        showToast('Data contoh berhasil dimuat tanpa menghapus data lama.');
       });
-    });
+    }
 
     document.getElementById('btnDbClearAll').addEventListener('click', () => {
       if (!requireAdmin('kosongkan database')) return;
       openConfirm('Kosongkan Database Local', 'Hapus seluruh data absensi, karyawan & akun User lokal di browser ini? Akun Admin tetap aman.', async () => {
-        const existingAdmin = state.users.find((u) => u.role === 'admin');
+        const existingAdmin = findBuiltInAdminAccount();
         clearFormDraftSilently();
         state.attendance = [];
         state.employees = [];
-        state.users = existingAdmin ? [existingAdmin] : [buildAdminUser('admin123', 'default')];
+        state.users = [existingAdmin || buildAdminUser('admin123', 'default')];
         await persistAll();
         renderAll();
         showToast('Database Local dikosongkan. Akun Admin tetap aktif.', 'warning');
@@ -3287,19 +3540,41 @@
     setInterval(tick, 1000);
   }
 
-  async function boot() {
+  function boot() {
+    state.bootPromise = bootAsync();
+    return state.bootPromise;
+  }
+
+  async function bootAsync() {
     const savedTheme = lsGet(LS_KEYS.theme);
     if (savedTheme === 'dark' || savedTheme === 'light') applyTheme(savedTheme);
     startClock();
-    await initDatabase();
-    state.currentUser = loadSession();
-    document.getElementById('inputDate').value = getTodayISO();
-    document.getElementById('inputCheckIn').value = getCurrentTimeHHMM();
-    bindEvents();
-    applyRoleUI();
-    if (state.currentUser) {
-      resetAttendanceForm();
-      renderAll();
+    // Pasang event (termasuk form login) lebih dulu agar tombol Masuk selalu bekerja,
+    // walaupun inisialisasi database lambat/gagal.
+    try {
+      bindEvents();
+    } catch (err) {
+      console.error('Gagal memasang event UI:', err);
+    }
+    try {
+      await initDatabase();
+    } catch (err) {
+      console.error('Inisialisasi Database Local gagal, lanjut dengan penyimpanan tersedia:', err);
+    }
+    state.bootReady = true;
+    try {
+      state.currentUser = loadSession();
+      document.getElementById('inputDate').value = getTodayISO();
+      document.getElementById('inputCheckIn').value = getCurrentTimeHHMM();
+      applyRoleUI();
+      if (state.currentUser) {
+        resetAttendanceForm();
+        renderAll();
+      }
+    } catch (err) {
+      console.error('Gagal memulihkan sesi:', err);
+      state.currentUser = null;
+      applyRoleUI();
     }
   }
 

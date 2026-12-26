@@ -1,0 +1,172 @@
+JS total lines: 3542
+65: // ---------- Pure-JS SHA-256 & Auth Helpers ----------
+66:   function sha256Hex(input) {
+116:   function randomHex(len) {
+128:   function formatBirthDatePassword(isoDate) {
+134:   function hashPassword(plain, salt) {
+138:   function verifyPassword(plain, userObj) {
+143:   function getPasswordSourceLabel(source) {
+153: // ---------- Anti Fake GPS & Batas Jarak Absensi ----------
+160:   function normalizeGeoSettings() {
+174:   function haversineKm(lat1, lng1, lat2, lng2) {
+183:   function isWithinIndonesia(lat, lng) {
+188:   function extractCoordFromLocation(text) {
+198:   function analyzeGeoPosition(pos, extra) {
+260:   function getGeoStatusLabel(rec) {
+267:   function getGeoStatusBadgeHtml(rec) {
+274: // ---------- Posisi GPS untuk Absen Cepat (Clock In) ----------
+275:   function setQuickGeoStatus(stateName, badgeText, detailText, badgeClass) {
+283:   function renderQuickGeoFromRecord(rec) {
+299:   function captureQuickGeo(prevRec) {
+318:   function renderGeoGuardSettings() {
+331:   function setGeoCheckNote(analysis) {
+351:   function resolvePasswordDraft(birthDate, mode, manualPassword) {
+369:   function buildAdminUser(plainPassword, source) {
+386:   function buildEmployeeUser(emp, plainPassword, source) {
+404:   function findUserByNik(nik) {
+410:   function isBuiltInAdminAccount(userObj) {
+414:   function findBuiltInAdminAccount() {
+418:   function isAdmin() {
+422:   function isUser() {
+426:   function requireAdmin(actionLabel) {
+432:   function getVisibleAttendance() {
+441:   function canMutateRecord(rec) {
+448:   function getCurrentEmployeeProfile() {
+461:   function loadSession() {
+483:   function saveSession(sessionObj) {
+492: // ---------- Date & Time Helpers ----------
+493:   function getTodayISO() {
+502:   function getOffsetDateISO(daysAgo) {
+512:   function getCurrentTimeHHMM() {
+517:   function formatClockNow() {
+526:   function formatDateID(iso) {
+534:   function calcDuration(checkIn, checkOut) {
+543:   function generateId(prefix) {
+547:   function escapeHtml(str) {
+556: // ---------- Seed Data ----------
+559:   function buildDemoEmployees() {
+563:   function buildDemoUsers() {
+567:   function buildDemoAttendance() {
+571: // ---------- Database Layer (IndexedDB + localStorage mirror) ----------
+572:   function lsGet(key) {
+581:   function lsSet(key, val) {
+594:   function withIdbTimeout(promise, fallback, ms) {
+608:   function openIndexedDB() {
+636:   function idbReadAll(storeName) {
+652:   function idbReplaceAll(storeName, items) {
+671:   function idbPut(storeName, item) {
+688:   function idbDelete(storeName, key) {
+706:   function hasMeaningfulDraftData(draft) {
+720:   function saveFormDraftSilently() {
+740:   function restoreFormDraftSilently() {
+787:   function clearFormDraftSilently() {
+796:   function findAttendanceIndex(date, nik, fallbackId) {
+808:   async function persistAttendanceRecord(rec) {
+817:   async function deleteAttendanceRecord(id) {
+825:   function setStorageEngineStatus(idbOk, lsOk) {
+833:   async function persistAll() {
+846:   async function initDatabase() {
+898:   function updateHeaderDbBadge() {
+908: // ---------- Theme ----------
+909:   function applyTheme(theme) {
+922: // ---------- UI Helpers ----------
+923:   function showToast(message, type) {
+936:   function openConfirm(title, message, onConfirm) {
+943:   function closeConfirm() {
+948:   function renderStatusBadge(status) {
+953:   function resolveAutoStatus(hhmm) {
+958:   function switchTab(tabName) {
+972:   function applyRoleUI() {
+1025: // ---------- Render Functions ----------
+1026:   function populateEmployeeSelects() {
+1049:   function renderPosisiTab() {
+1170: // ---------- Render Functions ----------
+1173:   function renderQuickGeoForCurrentSelection() {
+1203:   function renderUserHistory() {
+1230:   function renderInputPreviewAndRecent() {
+1255:   function getFilteredReportRows() {
+1284: // ---------- POV Peta Lokasi Absen Terakhir User (Admin) ----------
+1285:   function getLastAttendanceWithGeoPerUser() {
+1299:   function projectGeoPoints(items) {
+1316:   function renderAttendanceMap() {
+1494:   function renderReportTab() {
+1528:   function sanitizeUserForDisplay(u) {
+1536:   function renderDatabaseTab() {
+1591:   function renderAll() {
+1604: // ---------- Form Helpers ----------
+1605:   function suggestNextNik() {
+1624: // ---------- Form Helpers & Password Modals ----------
+1625:   function toggleManualPwdField(wrapId, inputId, mode) {
+1635:   function refreshModalPasswordPreview() {
+1646:   function refreshEmpFormPasswordPreview() {
+1657:   function refreshResetPasswordPreview() {
+1668:   function openCredentialModal(info) {
+1683:   function closeCredentialModal() {
+1687:   function openResetPwdModal(nik) {
+1702:   function closeResetPwdModal() {
+1706:   function openEmployeeModal() {
+1719:   function closeEmployeeModal() {
+1723:   function applyEmployeeToInputForm(nik) {
+1736:   function resetAttendanceForm(options) {
+1784:   function startEditRecord(id) {
+1833: // ---------- Exports (Admin Only) ----------
+1834:   function downloadFile(content, filename, mimeType) {
+1847:   function exportJSON() {
+1854:   function exportCSV() {
+1867: // ---------- Excel (.xlsx) Writer — tanpa library eksternal ----------
+1878:   function crc32(bytes) {
+1884:   function utf8Bytes(str) {
+1889:   function buildZip(files) {
+1953:   function xmlEsc(str) {
+1962:   function colName(n) {
+1974:   function buildWorkbook(sheets, stylesXml, sharedStrings) {
+2059:   function sheetToXml(sh) {
+2096: // ---------- Shared Strings & Styles untuk laporan Excel ----------
+2097:   function createExcelContext() {
+2137:   function statusFillHex(status) {
+2141:   function statusStyleLeft(status) {
+2144:   function statusCountStyle(status) {
+2148:   function excelStylesXml() {
+2223: // ---------- Laporan Excel Harian / Mingguan / Bulanan ----------
+2224:   function pad2(n) { return String(n).padStart(2, '0'); }
+2226:   function parseISO(iso) {
+2230:   function toISO(dt) {
+2233:   function addDaysISO(iso, days) {
+2238:   function dateDiffDays(fromISO, toISOStr) {
+2242:   function startOfWeekISO(iso) {
+2251:   function durationMinutes(checkIn, checkOut) {
+2259:   function buildDetailSheet(ctx, opts) {
+2334:   function buildSummarySheet(ctx, opts) {
+2418:   function nameMinutes(min) {
+2423:   function sortRecordsForReport(records) {
+2430:   function exportExcel(kind) {
+2505:   function triggerDownloadBlob(blob, filename) {
+2517:   function getExcelPeriodOptions() {
+2528:   function computeExcelRanges(from, to) {
+2544:   function renderExcelPeriodInfo() {
+2573:   function bindExcelExportControls() {
+2600: // ---------- Events ----------
+2601:   function bindEvents() {
+3491:   function startClock() {
+3502:   function boot() {
+3507:   async function bootAsync() {
+
+CSS total lines: 1139
+144: /* Header */
+203: /* Nav Tabs */
+238: /* Controls & Buttons */
+316: /* Badges */
+347: /* Grids */
+473: /* Tables */
+507: /* Form Layout */
+601: /* Unduh Rekap Excel */
+681: /* Filters */
+699: /* Database Tab */
+751: /* Modal & Toast */
+835: /* Login Screen */
+889: /* Role-based Visibility */
+895: /* Header User Chip */
+911: /* Password Preview & Credential Modal */
+952: /* Quick Clock-In Geo Status */
+968: /* Locked Inputs & User Notice */
+995: /* POV Peta Lokasi Absen Terakhir User */
