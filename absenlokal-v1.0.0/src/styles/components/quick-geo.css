@@ -1,0 +1,20 @@
+/* ============================================================================
+ * AbsenLokal — src/styles/components/quick-geo.css
+ * Status posisi GPS pada kartu Absen Cepat (Clock In).
+ * Di-bundle ke style.css oleh tools/build.mjs (jangan edit style.css langsung).
+ * ========================================================================== */
+/* Quick Clock-In Geo Status */
+.quick-geo-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  padding: 9px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px dashed var(--border-strong);
+  background: var(--surface-subtle);
+}
+.quick-geo-bar.is-loading { border-color: var(--info-border); background: var(--info-soft); }
+.quick-geo-bar.is-ok { border-color: var(--success-border); background: var(--success-soft); }
+.quick-geo-bar.is-warn { border-color: var(--warning-border); background: var(--warning-soft); }
+.quick-geo-bar.is-error { border-color: var(--danger-border); background: var(--danger-soft); }

@@ -1,0 +1,20 @@
+/* ============================================================================
+ * AbsenLokal — src/styles/layout/user-chip.css
+ * Chip pengguna yang sedang login di header.
+ * Di-bundle ke style.css oleh tools/build.mjs (jangan edit style.css langsung).
+ * ========================================================================== */
+/* Header User Chip */
+.user-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface-subtle);
+  max-width: 220px;
+}
+.user-chip-text {
+  min-width: 0;
+  line-height: 1.25;
+}

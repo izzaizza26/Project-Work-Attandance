@@ -1,0 +1,10 @@
+/* ============================================================================
+ * AbsenLokal — src/styles/layout/role-visibility.css
+ * Aturan tampil/sembunyi berdasarkan peran (Admin/User) & blokir cetak.
+ * Di-bundle ke style.css oleh tools/build.mjs (jangan edit style.css langsung).
+ * ========================================================================== */
+/* Role-based Visibility */
+.user-print-blocked { display: none; }
+body[data-role="user"] .admin-only { display: none !important; }
+body[data-role="admin"] .user-only { display: none !important; }
+body:not([data-role="user"]) .user-only { display: none !important; }

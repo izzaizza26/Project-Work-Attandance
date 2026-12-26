@@ -1,0 +1,22 @@
+[
+ "core/constants.js",
+ "core/sha256.js",
+ "core/state.js",
+ "core/utils.js",
+ "domain/geo.js",
+ "domain/auth.js",
+ "domain/attendance.js",
+ "data/storage.js",
+ "data/repositories.js",
+ "services/geo-service.js",
+ "services/export-service.js",
+ "ui/dom.js",
+ "ui/navigation.js",
+ "ui/modals.js",
+ "ui/views-dashboard.js",
+ "ui/views-map.js",
+ "ui/views-reports.js",
+ "app/forms.js",
+ "app/events.js",
+ "app/main.js"
+]

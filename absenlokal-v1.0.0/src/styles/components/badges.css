@@ -1,0 +1,35 @@
+/* ============================================================================
+ * AbsenLokal — src/styles/components/badges.css
+ * Badge status (Hadir, Terlambat, Izin, Sakit, Cuti, Alpha).
+ * Di-bundle ke style.css oleh tools/build.mjs (jangan edit style.css langsung).
+ * ========================================================================== */
+/* Badges */
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  white-space: nowrap;
+  border: 1px solid transparent;
+}
+.dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; flex-shrink: 0; }
+.badge-hadir { color: var(--success); background: var(--success-soft); border-color: var(--success-border); }
+.badge-terlambat { color: var(--warning); background: var(--warning-soft); border-color: var(--warning-border); }
+.badge-izin { color: var(--info); background: var(--info-soft); border-color: var(--info-border); }
+.badge-sakit { color: var(--orange); background: var(--orange-soft); border-color: var(--orange-border); }
+.badge-cuti { color: var(--primary); background: var(--primary-soft); border-color: var(--border-strong); }
+.badge-alpha { color: var(--danger); background: var(--danger-soft); border-color: var(--danger-border); }
+.badge-neutral { color: var(--text-muted); background: var(--surface-subtle); border-color: var(--border); }
+
+.mono-pill {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  color: var(--text-muted);
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 3px 10px;
+}

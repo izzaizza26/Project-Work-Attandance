@@ -1,0 +1,149 @@
+/* ============================================================================
+ * AbsenLokal — src/styles/pages/map-pov.css
+ * POV peta lokasi absen terakhir user.
+ * Di-bundle ke style.css oleh tools/build.mjs (jangan edit style.css langsung).
+ * ========================================================================== */
+/* POV Peta Lokasi Absen Terakhir User */
+.map-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(240px, 0.9fr);
+  gap: 14px;
+}
+@media (max-width: 900px) {
+  .map-layout { grid-template-columns: 1fr; }
+}
+.map-canvas {
+  position: relative;
+  width: 100%;
+  height: 380px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background:
+    linear-gradient(var(--surface-subtle), var(--surface-subtle)) padding-box,
+    repeating-linear-gradient(0deg, transparent 0 39px, var(--border) 39px 40px),
+    repeating-linear-gradient(90deg, transparent 0 39px, var(--border) 39px 40px);
+  background-blend-mode: normal;
+  overflow: hidden;
+}
+.map-canvas svg.map-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.map-empty {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+}
+.map-pin {
+  cursor: pointer;
+}
+.map-pin .pin-body {
+  transition: transform 0.12s ease;
+  transform-origin: center bottom;
+}
+.map-pin:hover .pin-body,
+.map-pin.active .pin-body {
+  transform: scale(1.18);
+}
+.map-pin .pin-label {
+  font-size: 9px;
+  font-weight: 700;
+  font-family: var(--font-sans);
+  pointer-events: none;
+}
+.map-legend {
+  position: absolute;
+  left: 10px;
+  bottom: 10px;
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  background: color-mix(in srgb, var(--surface) 90%, transparent);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 0.7rem;
+  color: var(--text-muted);
+}
+.map-legend .dot-lg { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+.map-tooltip {
+  position: absolute;
+  z-index: 5;
+  pointer-events: none;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-md, 0 6px 18px rgba(15, 23, 42, 0.16));
+  padding: 8px 10px;
+  font-size: 0.74rem;
+  max-width: 240px;
+  transform: translate(-50%, calc(-100% - 12px));
+}
+.map-tooltip .tt-name { font-weight: 700; }
+.map-tooltip .tt-row { color: var(--text-muted); }
+.map-side {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-subtle);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  max-height: 380px;
+}
+.map-side-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 9px 12px;
+  border-bottom: 1px solid var(--border);
+}
+.map-user-list {
+  overflow-y: auto;
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.map-user-item {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 7px 9px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  cursor: pointer;
+  text-align: left;
+  width: 100%;
+  font: inherit;
+  color: inherit;
+}
+.map-user-item:hover { border-color: var(--border-strong); }
+.map-user-item.active { border-color: var(--primary); box-shadow: 0 0 0 1px var(--primary) inset; }
+.map-user-avatar {
+  flex-shrink: 0;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.68rem;
+  font-weight: 800;
+  color: #fff;
+  background: var(--primary);
+}
+.map-user-item.is-suspect .map-user-avatar { background: var(--danger); }
+.map-user-item.is-pending .map-user-avatar { background: var(--border-strong); color: var(--text-muted); }
+.map-user-meta { min-width: 0; flex: 1; display: flex; flex-direction: column; }
+.map-user-meta .nm { display: block; font-weight: 600; font-size: 0.79rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.map-user-meta .sub { display: block; color: var(--text-muted); font-size: 0.69rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.map-empty-list { padding: 14px 12px; color: var(--text-muted); font-size: 0.78rem; text-align: center; }

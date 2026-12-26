@@ -1,0 +1,88 @@
+/* ============================================================================
+ * AbsenLokal — src/styles/components/modal-toast.css
+ * Modal konfirmasi & toast notifikasi.
+ * Di-bundle ke style.css oleh tools/build.mjs (jangan edit style.css langsung).
+ * ========================================================================== */
+/* Modal & Toast */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: rgba(15, 23, 42, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  overflow-y: auto;
+}
+.modal-card {
+  margin: auto;
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
+}
+.modal-card { width: 100%; max-width: 420px; box-shadow: var(--shadow-md); }
+.modal-actions { display: flex; justify-content: flex-end; gap: 8px; padding-top: 6px; }
+.modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.icon-close {
+  appearance: none;
+  background: transparent;
+  border: 0;
+  width: 30px;
+  height: 30px;
+  border-radius: var(--radius-sm);
+  display: grid;
+  place-items: center;
+  color: var(--text-muted);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.icon-close:hover { background: var(--surface-subtle); color: var(--text); }
+.icon-close svg { width: 16px; height: 16px; }
+
+.toast-container {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 70;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 340px;
+  width: calc(100% - 32px);
+  pointer-events: none;
+}
+.toast-item {
+  pointer-events: auto;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--success);
+  border-radius: var(--radius-sm);
+  padding: 10px 14px;
+  font-size: 0.8rem;
+  font-weight: 500;
+  box-shadow: var(--shadow-md);
+  animation: toastIn 0.2s ease-out;
+}
+.toast-item.warning { border-left-color: var(--warning); }
+.toast-item.error { border-left-color: var(--danger); }
+@keyframes toastIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media print {
+  .no-print { display: none !important; }
+  body { background: #fff !important; color: #111 !important; }
+  .card { box-shadow: none !important; border-color: #d4d4d8 !important; }
+  body[data-role="user"] #appShell,
+  body[data-role="user"] .login-screen,
+  body[data-role="user"] .modal-backdrop,
+  body[data-role="user"] .toast-container { display: none !important; }
+  body[data-role="user"] .user-print-blocked { display: block !important; padding: 48px 24px; text-align: center; }
+}

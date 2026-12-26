@@ -1,0 +1,147 @@
+/* ============================================================================
+ * AbsenLokal — src/styles/base/tokens.css
+ * Token desain (warna, radius, bayangan, font) + reset & utilitas dasar.
+ * Di-bundle ke style.css oleh tools/build.mjs (jangan edit style.css langsung).
+ * ========================================================================== */
+:root {
+  --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Light Theme — Warm Slate + Emerald Teal */
+  --bg: hsl(210 24% 96%);
+  --surface: hsl(0 0% 100%);
+  --surface-subtle: hsl(210 20% 98%);
+  --border: hsl(214 20% 88%);
+  --border-strong: hsl(214 18% 78%);
+  --text: hsl(215 28% 15%);
+  --text-muted: hsl(215 14% 46%);
+  --placeholder: hsl(215 12% 62%);
+
+  --primary: hsl(168 72% 31%);
+  --primary-hover: hsl(168 72% 26%);
+  --primary-fg: hsl(0 0% 100%);
+  --primary-soft: hsl(168 55% 94%);
+
+  --success: hsl(152 62% 32%);
+  --success-soft: hsl(152 55% 93%);
+  --success-border: hsl(152 40% 76%);
+
+  --warning: hsl(34 88% 36%);
+  --warning-soft: hsl(38 92% 93%);
+  --warning-border: hsl(36 65% 74%);
+
+  --info: hsl(204 78% 38%);
+  --info-soft: hsl(204 82% 94%);
+  --info-border: hsl(204 58% 78%);
+
+  --orange: hsl(16 78% 42%);
+  --orange-soft: hsl(16 86% 94%);
+  --orange-border: hsl(16 62% 78%);
+
+  --danger: hsl(0 68% 45%);
+  --danger-soft: hsl(0 80% 95%);
+  --danger-border: hsl(0 58% 80%);
+
+  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.04);
+  --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.08);
+  --radius: 12px;
+  --radius-sm: 8px;
+}
+
+html[data-theme="dark"] {
+  --bg: hsl(215 22% 10%);
+  --surface: hsl(215 20% 13%);
+  --surface-subtle: hsl(215 20% 16%);
+  --border: hsl(215 16% 23%);
+  --border-strong: hsl(215 16% 32%);
+  --text: hsl(210 20% 94%);
+  --text-muted: hsl(215 14% 65%);
+  --placeholder: hsl(215 12% 48%);
+
+  --primary: hsl(166 58% 48%);
+  --primary-hover: hsl(166 58% 54%);
+  --primary-fg: hsl(215 28% 10%);
+  --primary-soft: hsl(168 42% 18%);
+
+  --success: hsl(152 55% 56%);
+  --success-soft: hsl(152 38% 17%);
+  --success-border: hsl(152 35% 30%);
+
+  --warning: hsl(38 88% 60%);
+  --warning-soft: hsl(38 45% 18%);
+  --warning-border: hsl(38 45% 32%);
+
+  --info: hsl(202 80% 62%);
+  --info-soft: hsl(202 45% 18%);
+  --info-border: hsl(202 45% 32%);
+
+  --orange: hsl(18 82% 62%);
+  --orange-soft: hsl(18 44% 19%);
+  --orange-border: hsl(18 44% 33%);
+
+  --danger: hsl(0 72% 64%);
+  --danger-soft: hsl(0 45% 19%);
+  --danger-border: hsl(0 45% 33%);
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.25);
+  --shadow-md: 0 10px 28px rgba(0, 0, 0, 0.45);
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--text);
+  background: var(--bg);
+  -webkit-font-smoothing: antialiased;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+h1, h2, h3, h4, p { margin: 0; }
+h1 { font-size: 1.25rem; font-weight: 800; letter-spacing: -0.02em; }
+h2 { font-size: 1.05rem; font-weight: 700; letter-spacing: -0.015em; }
+h3 { font-size: 0.92rem; font-weight: 700; letter-spacing: -0.01em; }
+
+.hidden { display: none !important; }
+.mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.muted { color: var(--text-muted); font-size: 0.8rem; }
+.text-xs { font-size: 0.75rem; }
+.strong { font-weight: 600; }
+.text-right { text-align: right; }
+.text-center { text-align: center; }
+.cursor-pointer { cursor: pointer; }
+.truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.min-w-0 { min-width: 0; }
+.flex-1 { flex: 1; }
+.mb-0 { margin-bottom: 0 !important; }
+.overflow-hidden { overflow: hidden; }
+
+.app-shell {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 20px 16px 40px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+@media (min-width: 640px) {
+  .app-shell { padding: 24px 24px 48px; }
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+}
+
+.card-pad { padding: 18px 20px; }
+.stack { display: flex; flex-direction: column; gap: 18px; }
+.stack-sm { display: flex; flex-direction: column; gap: 12px; }
+.stack-xs { display: flex; flex-direction: column; gap: 6px; }

@@ -1,3 +1,8 @@
+/* ============================================================================
+ * AbsenLokal — style.css (BUILD ARTIFACT — jangan edit langsung)
+ * Dibangun dari modul CSS di absenlokal-v1.0.0/src/styles/ melalui: node tools/build.mjs
+ * ========================================================================== */
+/* ===== base/tokens.css ===== */
 :root {
   --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
@@ -141,6 +146,7 @@ h3 { font-size: 0.92rem; font-weight: 700; letter-spacing: -0.01em; }
 .stack-sm { display: flex; flex-direction: column; gap: 12px; }
 .stack-xs { display: flex; flex-direction: column; gap: 6px; }
 
+/* ===== layout/header.css ===== */
 /* Header */
 .app-header {
   padding: 16px 20px;
@@ -200,6 +206,7 @@ h3 { font-size: 0.92rem; font-weight: 700; letter-spacing: -0.01em; }
 .header-divider { width: 1px; height: 32px; background: var(--border); display: none; }
 @media (min-width: 640px) { .header-divider { display: block; } }
 
+/* ===== layout/navigation.css ===== */
 /* Nav Tabs */
 .nav-tabs { overflow-x: auto; }
 .nav-tabs-inner { display: flex; min-width: max-content; }
@@ -235,6 +242,7 @@ h3 { font-size: 0.92rem; font-weight: 700; letter-spacing: -0.01em; }
   to { opacity: 1; transform: translateY(0); }
 }
 
+/* ===== components/controls.css ===== */
 /* Controls & Buttons */
 .btn {
   appearance: none;
@@ -313,6 +321,7 @@ h3 { font-size: 0.92rem; font-weight: 700; letter-spacing: -0.01em; }
 .btn-pair { display: flex; gap: 8px; }
 .input-with-btn { display: flex; gap: 8px; }
 
+/* ===== components/badges.css ===== */
 /* Badges */
 .status-badge {
   display: inline-flex;
@@ -344,6 +353,7 @@ h3 { font-size: 0.92rem; font-weight: 700; letter-spacing: -0.01em; }
   padding: 3px 10px;
 }
 
+/* ===== layout/grids.css ===== */
 /* Grids */
 .section-head, .card-head-row {
   display: flex;
@@ -470,6 +480,7 @@ h3 { font-size: 0.92rem; font-weight: 700; letter-spacing: -0.01em; }
   padding: 4px 0;
 }
 
+/* ===== components/tables.css ===== */
 /* Tables */
 .table-header-bar {
   padding: 14px 20px;
@@ -504,6 +515,7 @@ tbody tr:hover { background: var(--surface-subtle); }
 .compact-table th, .compact-table td { padding: 8px 12px; font-size: 0.77rem; }
 .bordered-box { border: 1px solid var(--border); border-radius: var(--radius-sm); }
 
+/* ===== components/forms.css ===== */
 /* Form Layout */
 .form-layout {
   display: grid;
@@ -598,6 +610,7 @@ tbody tr:hover { background: var(--surface-subtle); }
 }
 .recent-item:last-child { border-bottom: 0; }
 
+/* ===== components/excel-export.css ===== */
 /* Unduh Rekap Excel */
 .excel-range-controls {
   display: flex;
@@ -678,6 +691,7 @@ tbody tr:hover { background: var(--surface-subtle); }
 .excel-card-body { display: flex; flex-direction: column; gap: 2px; flex: 1 1 140px; min-width: 0; }
 .excel-card-action { font-size: 0.72rem; font-weight: 700; color: var(--primary); white-space: nowrap; }
 
+/* ===== components/filters.css ===== */
 /* Filters */
 .filter-grid {
   display: grid;
@@ -696,6 +710,7 @@ tbody tr:hover { background: var(--surface-subtle); }
   gap: 10px;
 }
 
+/* ===== pages/database.css ===== */
 /* Database Tab */
 .db-stats-grid {
   display: grid;
@@ -748,6 +763,7 @@ tbody tr:hover { background: var(--surface-subtle); }
   max-height: 380px;
 }
 
+/* ===== components/modal-toast.css ===== */
 /* Modal & Toast */
 .modal-backdrop {
   position: fixed;
@@ -832,6 +848,7 @@ tbody tr:hover { background: var(--surface-subtle); }
   body[data-role="user"] .user-print-blocked { display: block !important; padding: 48px 24px; text-align: center; }
 }
 
+/* ===== pages/login.css ===== */
 /* Login Screen */
 .login-screen {
   min-height: 100vh;
@@ -886,12 +903,14 @@ tbody tr:hover { background: var(--surface-subtle); }
   gap: 8px;
 }
 
+/* ===== layout/role-visibility.css ===== */
 /* Role-based Visibility */
 .user-print-blocked { display: none; }
 body[data-role="user"] .admin-only { display: none !important; }
 body[data-role="admin"] .user-only { display: none !important; }
 body:not([data-role="user"]) .user-only { display: none !important; }
 
+/* ===== layout/user-chip.css ===== */
 /* Header User Chip */
 .user-chip {
   display: inline-flex;
@@ -908,6 +927,7 @@ body:not([data-role="user"]) .user-only { display: none !important; }
   line-height: 1.25;
 }
 
+/* ===== components/password-modal.css ===== */
 /* Password Preview & Credential Modal */
 .pwd-preview-bar {
   display: flex;
@@ -949,6 +969,7 @@ body:not([data-role="user"]) .user-only { display: none !important; }
   letter-spacing: 0.06em;
 }
 
+/* ===== components/quick-geo.css ===== */
 /* Quick Clock-In Geo Status */
 .quick-geo-bar {
   display: flex;
@@ -965,6 +986,7 @@ body:not([data-role="user"]) .user-only { display: none !important; }
 .quick-geo-bar.is-warn { border-color: var(--warning-border); background: var(--warning-soft); }
 .quick-geo-bar.is-error { border-color: var(--danger-border); background: var(--danger-soft); }
 
+/* ===== components/form-notices.css ===== */
 /* Locked Inputs & User Notice */
 .info-banner {
   padding: 10px 13px;
@@ -992,6 +1014,7 @@ code.mono {
   font-family: var(--font-mono);
 }
 
+/* ===== pages/map-pov.css ===== */
 /* POV Peta Lokasi Absen Terakhir User */
 .map-layout {
   display: grid;

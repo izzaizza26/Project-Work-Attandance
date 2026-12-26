@@ -1,7 +1,7 @@
 {
   "name": "AbsenLokal",
-  "version": "1.3.0",
-  "builtAtUtc": "2026-12-26T04:31:51Z",
+  "version": "1.4.0",
+  "builtAtUtc": "2026-12-26T09:28:57Z",
   "storageEngine": [
     "IndexedDB (AbsenLokalDB v2)",
     "localStorage (mirror)",
@@ -44,23 +44,23 @@
   "artifacts": [
     {
       "file": "README.md",
-      "bytes": 5797,
-      "sha256": "37b42923a9c65362284536a61aa089e7ce3a4151cffb7cbdbd6629e43a5948cb"
+      "bytes": 6232,
+      "sha256": "9ca1a0fcb0601f286d311f081fc458ce01170a4baa742752d8d0ba9e5f46f958"
     },
     {
       "file": "absenlokal-standalone.html",
-      "bytes": 264981,
-      "sha256": "592de5f8e4ccfc1b1085ddf03858db56d008069d4bf72b3daf6a6f99cd3f5f34"
+      "bytes": 267908,
+      "sha256": "05311f6958d20f7dc953eb86bccce363a876f448c0e1c0e2791a72613ca4814c"
     },
     {
       "file": "app.js",
-      "bytes": 179721,
-      "sha256": "b28d57877f12f59496982fba1821196c4c4c86051e7f2bdb48a1d6c116c8c13e"
+      "bytes": 181361,
+      "sha256": "2dd146f61f0a7e643a85ee644910d42f7e771f77a8fcfd92a2c2beadecb40d87"
     },
     {
       "file": "index.html",
-      "bytes": 55059,
-      "sha256": "12985cc5b935adb1822c8000ce5fa7a94daaf54573973d2c9cc7ec4e6ad6de08"
+      "bytes": 55613,
+      "sha256": "6a0f84a4fc5ffd251dfd0cd19164e4cca0b3de47434008dc25fd75b603ca4a15"
     },
     {
       "file": "manifest.json",
@@ -69,8 +69,9 @@
     },
     {
       "file": "style.css",
-      "bytes": 30142,
-      "sha256": "2064adad1196795a1c5332c88383e6f81dbdf1787ceb81346efb88dd6cdbbf7f"
+      "bytes": 30861,
+      "sha256": "3b211dbc756baf9e7f98865b9ab18ddb8460c5479f34f7892b275afe106da63b"
     }
-  ]
+  ],
+  "architecture": "Clean Architecture (src/core, src/domain, src/data, src/services, src/ui, src/app, src/styles)"
 }

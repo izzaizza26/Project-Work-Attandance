@@ -1,0 +1,31 @@
+/* ============================================================================
+ * AbsenLokal — src/styles/components/form-notices.css
+ * Input terkunci & banner pemberitahuan User.
+ * Di-bundle ke style.css oleh tools/build.mjs (jangan edit style.css langsung).
+ * ========================================================================== */
+/* Locked Inputs & User Notice */
+.info-banner {
+  padding: 10px 13px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--info-border);
+  background: var(--info-soft);
+  color: var(--info);
+  font-size: 0.79rem;
+  line-height: 1.45;
+}
+.input-ctrl[readonly],
+.input-ctrl:disabled {
+  background: var(--surface-subtle);
+  color: var(--text-muted);
+  cursor: not-allowed;
+}
+.emp-form .span-2 { grid-column: 1 / -1; }
+.table-action-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+code.mono {
+  font-family: var(--font-mono);
+}
